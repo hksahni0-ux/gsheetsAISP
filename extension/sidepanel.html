@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheets AI</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body class="booting">
+<div class="glow-frame" aria-hidden="true"></div>
+<div class="glow-haze" aria-hidden="true"></div>
+<div id="boot" class="boot" aria-hidden="true">
+  <p class="boot-name">Sheets AI</p>
+  <p class="boot-sub">Opening</p>
+</div>
+<header class="topbar">
+  <button id="model-btn" class="model-btn" title="Change provider or model" aria-label="Change provider or model">
+    <span class="dot" aria-hidden="true"></span><span id="model-label">Set up</span>
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+  </button>
+  <div class="top-actions">
+    <button id="new-btn" class="icon-btn" title="New chat" aria-label="New chat">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <button id="expand-btn" class="icon-btn" title="Open in a larger window" aria-label="Open in a larger window" hidden>
+      <svg class="i-expand" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5l-5 5M3.5 16.5l5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="i-dock" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4v12" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <button id="history-btn" class="icon-btn" title="Chat history" aria-label="Chat history">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 6.5V10l2.5 1.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <button id="settings-btn" class="icon-btn" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M10.3 3h3.4l.5 2.4c.6.2 1.2.6 1.7 1l2.3-.8 1.7 3-1.8 1.6a6.6 6.6 0 010 2l1.8 1.6-1.7 3-2.3-.8c-.5.4-1.1.8-1.7 1l-.5 2.4h-3.4l-.5-2.4c-.6-.2-1.2-.6-1.7-1l-2.3.8-1.7-3 1.8-1.6a6.6 6.6 0 010-2L4.1 8.6l1.7-3 2.3.8c.5-.4 1.1-.8 1.7-1z"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+  </div>
+</header>
+<div id="model-menu" class="model-menu" role="dialog" aria-label="Choose provider and model" hidden>
+  <div class="mm-section">
+    <div class="mm-title">Provider</div>
+    <ul id="mm-providers" class="mm-list"></ul>
+  </div>
+  <div class="mm-section">
+    <div class="mm-title">Model <button id="mm-refresh" class="link-btn" type="button">Refresh</button></div>
+    <ul id="mm-models" class="mm-list mm-scroll"></ul>
+  </div>
+  <label class="check mm-check"><input id="mm-autoswitch" type="checkbox"> Switch provider automatically when one is limited</label>
+  <button id="mm-settings" class="mm-footer" type="button">Settings and API keys</button>
+</div>
+
+<main id="chat" aria-live="polite">
+  <section id="empty" class="empty">
+    <h1>What should we do in this sheet?</h1>
+    <p class="muted">Type or speak a request. I can read, write, format, sort, chart and restructure your spreadsheet.</p>
+    <div class="chips" id="chips">
+      <button class="chip" data-prompt="Summarize what this sheet contains.">Summarize this sheet</button>
+      <button class="chip" data-prompt="Bold and freeze the header row, and auto-fit the column widths.">Tidy up the header</button>
+      <button class="chip" data-prompt="Highlight duplicate values in the selected range.">Highlight duplicates</button>
+      <button class="chip" data-prompt="Create a chart from the selected data.">Chart the selection</button>
+      <button class="chip" data-prompt="Add a totals row under the data with SUM formulas for each numeric column.">Add totals row</button>
+    </div>
+  </section>
+</main>
+
+<footer class="composer-wrap">
+  <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="Ask anything, or type / for commands" aria-label="Message"></textarea>
+    <div class="composer-row">
+      <select id="mode" class="mode" aria-label="Permission mode" title="Whether to ask before changing the sheet">
+        <option value="ask">Ask before edits</option>
+        <option value="auto">Edit automatically</option>
+      </select>
+      <button id="ctx-btn" class="ctx" title="Context used. Click to compact." aria-label="Context used">
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" class="ring-bg"/><circle id="ctx-ring" cx="10" cy="10" r="7" class="ring" stroke-dasharray="0 44"/></svg>
+      </button>
+      <span class="spacer"></span>
+      <button id="mic-btn" class="icon-btn mic" title="Voice input (Ctrl+Shift+Space)" aria-label="Voice input" aria-pressed="false">
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="7.5" y="3" width="5" height="9" rx="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M5 10a5 5 0 0010 0M10 15v2.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+      </button>
+      <button id="send-btn" class="send" title="Send (Enter)" aria-label="Send">
+        <svg class="i-send" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="i-stop" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="status-row"><div id="status" class="status muted"></div><button id="usage-btn" class="link-btn usage-link" type="button" title="Usage and limits">Usage</button></div>
+</footer>
+
+<!-- Settings -->
+<section id="view-settings" class="view" hidden aria-label="Settings">
+  <div class="view-head"><h2>Settings</h2><button class="icon-btn close" data-close aria-label="Close">✕</button></div>
+  <div class="view-body">
+    <label class="field">Provider
+      <select id="s-provider"></select>
+    </label>
+    <p id="s-note" class="hint"></p>
+    <label class="field">API key
+      <div class="row"><input id="s-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key"><button id="s-key-toggle" class="btn ghost" type="button">Show</button></div>
+    </label>
+    <p class="hint"><span id="s-key-note">Stored only on this device (not synced).</span> <a id="s-key-link" target="_blank" rel="noopener noreferrer">Get a key</a></p>
+    <label class="field" id="s-base-wrap">Base URL
+      <input id="s-base" type="url" placeholder="http://localhost:11434/v1">
+    </label>
+    <label class="field">Model
+      <div class="row"><select id="s-model-select"></select><button id="s-load-models" class="btn ghost" type="button">Refresh</button></div>
+      <input id="s-model" spellcheck="false" placeholder="Type a model name" hidden>
+    </label>
+    <p id="s-models-status" class="hint" role="status"></p>
+    <label class="check"><input id="s-autoswitch" type="checkbox"> Switch to another provider automatically when one is limited</label>
+    <details class="group">
+      <summary>Usage limits &amp; context</summary>
+      <p class="hint">Most providers don't report your remaining free quota. Enter your plan's daily limits to get a meter. The side panel counts your requests and tokens itself.</p>
+      <label class="field">Requests per day<input id="s-rpd" type="number" min="0" placeholder="e.g. 250"></label>
+      <label class="field">Tokens per day<input id="s-tpd" type="number" min="0" placeholder="optional"></label>
+      <label class="field">Context window (tokens)<input id="s-ctx" type="number" min="1000"></label>
+      <label class="check"><input id="s-autocompact" type="checkbox"> Auto-compact at 80% context</label>
+    </details>
+    <details class="group">
+      <summary>Voice</summary>
+      <label class="field">Language
+        <select id="s-lang">
+          <option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option>
+          <option value="hi-IN">Hindi</option><option value="es-ES">Spanish</option><option value="fr-FR">French</option>
+          <option value="de-DE">German</option><option value="pt-BR">Portuguese (Brazil)</option><option value="ja-JP">Japanese</option>
+        </select>
+      </label>
+      <label class="check"><input id="s-autosend" type="checkbox"> Send automatically when I stop speaking</label>
+      <label class="check"><input id="s-readaloud" type="checkbox"> Read replies aloud</label>
+      <button id="s-mic-perm" class="btn ghost" type="button">Allow microphone…</button>
+    </details>
+    <details class="group">
+      <summary>Shortcuts</summary>
+      <p class="hint">One per line, <code>name: prompt</code>. Use them as <code>/name</code>.</p>
+      <textarea id="s-shortcuts" rows="6" spellcheck="false"></textarea>
+    </details>
+    <div class="row actions">
+      <button id="s-test" class="btn ghost" type="button">Test connection</button>
+      <button id="s-save" class="btn primary" type="button">Save</button>
+    </div>
+    <p id="s-msg" class="hint" role="status"></p>
+  </div>
+</section>
+
+<!-- History -->
+<section id="view-history" class="view" hidden aria-label="Chat history">
+  <div class="view-head"><h2>Chats</h2><button class="icon-btn close" data-close aria-label="Close">✕</button></div>
+  <div class="view-body"><ul id="history-list" class="history-list"></ul></div>
+</section>
+
+<!-- Usage -->
+<section id="view-usage" class="view" hidden aria-label="Usage">
+  <div class="view-head"><h2>Usage</h2><button class="icon-btn close" data-close aria-label="Close">✕</button></div>
+  <div class="view-body" id="usage-body"></div>
+</section>
+
+<script type="module" src="sidepanel.js"></script>
+</body>
+</html>

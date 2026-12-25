@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "chrome"
+    ],
+    "skipLibCheck": true
+  },
+  "include": [
+    "extension/**/*.js",
+    "apps-script/src/client.js",
+    "apps-script/src/bridge.js",
+    "apps-script/src/globals.d.ts"
+  ]
+}

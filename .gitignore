@@ -1,0 +1,8 @@
+node_modules/
+coverage/
+playwright-report/
+test-results/
+.env
+*.pem
+apps-script/dist/
+.clasp.json

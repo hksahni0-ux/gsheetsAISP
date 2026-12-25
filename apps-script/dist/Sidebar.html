@@ -1,0 +1,3465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f0eee6;
+  --border: #e3e0d4;
+  --text: #1f1e1d;
+  --muted: #73716b;
+  --accent: #c96442;
+  --accent-ink: #ffffff;
+  --ok: #2e7d32;
+  --err: #b3261e;
+  --warn: #9a6700;
+  --user-bubble: #efece3;
+  --radius: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #262624;
+    --surface: #30302e;
+    --surface-2: #3a3936;
+    --border: #45443f;
+    --text: #f2f0e8;
+    --muted: #a8a59b;
+    --accent: #d97757;
+    --ok: #81c784;
+    --err: #f28b82;
+    --warn: #e0b45c;
+    --user-bubble: #3a3936;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+button { font: inherit; color: inherit; }
+a { color: var(--accent); }
+code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+.muted { color: var(--muted); }
+.hidden { display: none !important; }
+
+/* Top bar */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.model-btn { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-weight: 600; max-width: 60%; }
+.model-btn span#model-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-btn:hover { background: var(--surface-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.top-actions { display: flex; gap: 2px; }
+.icon-btn { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--muted); }
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.icon-btn:focus-visible, .btn:focus-visible, .send:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Chat */
+#chat { flex: 1; overflow-y: auto; padding: 14px 14px 6px; display: flex; flex-direction: column; gap: 10px; }
+.empty { margin: auto 0; text-align: left; padding: 8px 4px; }
+.empty h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; font-family: ui-serif, Georgia, serif; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.chip { border: 1px solid var(--border); background: var(--surface); padding: 6px 10px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+.chip:hover { border-color: var(--accent); }
+
+.msg-user { align-self: flex-end; max-width: 88%; background: var(--user-bubble); padding: 8px 12px; border-radius: var(--radius) var(--radius) 4px var(--radius); white-space: pre-wrap; word-wrap: break-word; }
+.msg-ai { max-width: 100%; word-wrap: break-word; }
+.msg-ai p { margin: 0 0 8px; }
+.msg-ai p:last-child { margin-bottom: 0; }
+.msg-ai h2, .msg-ai h3, .msg-ai h4 { font-size: 14.5px; margin: 10px 0 4px; }
+.msg-ai ul, .msg-ai ol { margin: 4px 0 8px; padding-left: 20px; }
+.msg-ai pre { background: var(--surface-2); padding: 8px 10px; border-radius: 8px; overflow-x: auto; }
+.msg-ai pre code { background: none; padding: 0; }
+.msg-ai table { border-collapse: collapse; font-size: 12.5px; display: block; overflow-x: auto; margin: 6px 0; }
+.msg-ai th, .msg-ai td { border: 1px solid var(--border); padding: 3px 7px; text-align: left; }
+.msg-ai th { background: var(--surface-2); }
+
+.steps { border-left: 2px solid var(--border); padding-left: 10px; display: flex; flex-direction: column; gap: 4px; }
+.step { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.step .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step.done .icon::before { content: "✓"; color: var(--ok); }
+.step.error .icon::before { content: "!"; color: var(--err); font-weight: 700; }
+.step.error .label { color: var(--err); white-space: normal; }
+.step.running .icon { width: 10px; height: 10px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+.step .icon { width: 12px; text-align: center; flex: none; }
+.step .undo { border: 1px solid var(--border); background: var(--surface); border-radius: 6px; padding: 0 7px; font-size: 12px; cursor: pointer; }
+.step .undo:disabled { opacity: .5; cursor: default; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.thinking { display: flex; gap: 4px; padding: 4px 0; }
+.thinking span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s infinite ease-in-out; }
+.thinking span:nth-child(2) { animation-delay: .15s; } .thinking span:nth-child(3) { animation-delay: .3s; }
+@keyframes pulse { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+.confirm { border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 10px 12px; }
+.confirm .what { font-weight: 600; margin-bottom: 8px; }
+.confirm .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.notice { font-size: 13px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.notice.error { color: var(--err); }
+.divider { text-align: center; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* Composer */
+.composer-wrap { padding: 8px 10px 8px; position: relative; }
+.composer { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 8px 8px 6px 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.composer:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+#input { width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: var(--text); font: inherit; max-height: 180px; padding: 2px 0; }
+.composer-row { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.spacer { flex: 1; }
+.mode { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 8px; padding: 3px 6px; font-size: 12.5px; cursor: pointer; }
+.ctx { display: grid; place-items: center; width: 28px; height: 28px; border: 0; background: none; cursor: pointer; border-radius: 8px; }
+.ctx:hover { background: var(--surface-2); }
+.ring-bg { fill: none; stroke: var(--border); stroke-width: 2.4; }
+.ring { fill: none; stroke: var(--muted); stroke-width: 2.4; transform: rotate(-90deg); transform-origin: 50% 50%; stroke-linecap: round; }
+.ring.warn { stroke: var(--warn); } .ring.high { stroke: var(--err); }
+.mic[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); animation: micpulse 1.4s infinite; }
+@keyframes micpulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent); } }
+.send { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+.send:disabled { opacity: .4; cursor: default; }
+.send .i-stop { display: none; }
+body.running .send .i-send { display: none; }
+body.running .send .i-stop { display: block; }
+.status { font-size: 11.5px; padding: 5px 4px 0; min-height: 18px; display: flex; gap: 6px; flex-wrap: wrap; }
+.status .warn { color: var(--warn); } .status .err { color: var(--err); }
+
+.suggest { position: absolute; left: 10px; right: 10px; bottom: calc(100% - 4px); list-style: none; margin: 0; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.12); max-height: 240px; overflow-y: auto; z-index: 5; }
+.suggest li { padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; gap: 8px; }
+.suggest li b { flex: none; }
+.suggest li span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest li[aria-selected="true"], .suggest li:hover { background: var(--surface-2); }
+
+/* Overlay views */
+.view { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; z-index: 10; }
+.view[hidden] { display: none; }
+.view-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.view-head h2 { font-size: 16px; margin: 0; }
+.view-body { padding: 12px 14px 24px; overflow-y: auto; flex: 1; }
+.field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; margin-top: 12px; }
+.field input, .field select, .view textarea { font: inherit; font-weight: 400; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); width: 100%; }
+.view textarea { font: 12.5px ui-monospace, Menlo, monospace; }
+.row { display: flex; gap: 6px; align-items: center; }
+.row input { flex: 1; min-width: 0; }
+.check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; }
+.hint { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+.group { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+.group summary { cursor: pointer; font-weight: 600; }
+.actions { margin-top: 18px; justify-content: flex-end; }
+.btn { border: 1px solid var(--border); background: var(--surface); padding: 7px 12px; border-radius: 9px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.ghost:hover { background: var(--surface-2); }
+.ok-text { color: var(--ok); } .err-text { color: var(--err); }
+
+.history-list { list-style: none; padding: 0; margin: 0; }
+.history-list li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); }
+.history-list button.open { flex: 1; text-align: left; background: none; border: 0; padding: 10px 2px; cursor: pointer; min-width: 0; }
+.history-list .t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-list .m { display: block; font-size: 12px; color: var(--muted); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.card h3 { font-size: 13px; margin: 0 0 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.stat { display: flex; justify-content: space-between; font-size: 13.5px; padding: 2px 0; }
+.stat b { font-variant-numeric: tabular-nums; }
+.meter { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin: 4px 0 8px; }
+.meter > div { height: 100%; background: var(--accent); }
+.meter.high > div { background: var(--err); }
+
+/* ---------- Opening glow and working border ---------- */
+@property --glow-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@keyframes glow-spin { to { --glow-angle: 360deg; } }
+@keyframes glow-breathe { 50% { opacity: .55; } }
+@keyframes boot-in { from { opacity: 0; transform: translateY(4px); } }
+
+:root { --glow: conic-gradient(from var(--glow-angle), var(--accent), #e3a35c, color-mix(in srgb, var(--accent) 25%, transparent) 45%, transparent 60%, var(--accent)); }
+
+.glow-frame, .glow-haze { position: fixed; inset: 0; pointer-events: none; z-index: 30; opacity: 0; transition: opacity .6s ease; }
+.glow-frame {
+  padding: 3px;
+  background: var(--glow);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: glow-spin 2.4s linear infinite;
+}
+.glow-haze { box-shadow: inset 0 0 22px 4px color-mix(in srgb, var(--accent) 35%, transparent); animation: glow-breathe 1.8s ease-in-out infinite; }
+body.booting .glow-frame, body.booting .glow-haze { opacity: 1; }
+
+.boot { position: fixed; inset: 0; z-index: 25; display: grid; place-content: center; justify-items: center; gap: 6px; background: var(--bg); transition: opacity .4s ease; }
+.boot p { margin: 0; }
+.boot-name { font: 600 18px/1.2 ui-serif, Georgia, serif; animation: boot-in .35s ease-out both; }
+.boot-sub { color: var(--muted); font-size: 12.5px; animation: boot-in .35s ease-out .1s both; }
+body:not(.booting) .boot { opacity: 0; pointer-events: none; }
+
+/* Running border around the message box while the AI works */
+.composer { position: relative; }
+.composer::before {
+  content: ""; position: absolute; inset: -2px; border-radius: 18px; padding: 2px; pointer-events: none;
+  background: var(--glow);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0; transition: opacity .3s ease;
+  animation: glow-spin 2.4s linear infinite;
+}
+body.running .composer::before { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-frame, .composer::before, .glow-haze, .boot p { animation: none; }
+}
+
+/* ---------- Compact layout ---------- */
+body { font-size: 13.5px; }
+.topbar { padding: 4px 6px; }
+.model-btn { padding: 5px 6px; }
+#chat { padding: 10px 10px 4px; gap: 8px; }
+.composer-wrap { padding: 6px 8px 6px; }
+.composer { padding: 6px 6px 4px 10px; border-radius: 14px; }
+.empty h1 { font-size: 17px; }
+body.mode-window #chat { padding: 16px 20px 6px; }
+body.mode-window .composer-wrap { padding: 8px 20px 10px; }
+#expand-btn .i-dock { display: none; }
+body.mode-window #expand-btn .i-dock { display: block; }
+body.mode-window #expand-btn .i-expand { display: none; }
+
+/* Live status while working */
+.working { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; padding: 2px 0; }
+.working .dots { display: flex; gap: 3px; }
+.working .dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s infinite ease-in-out; }
+.working .dots span:nth-child(2) { animation-delay: .15s; } .working .dots span:nth-child(3) { animation-delay: .3s; }
+.working .elapsed { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* Failed steps are quiet: the assistant retries them */
+.step.error .label { color: var(--muted); }
+.step.error .icon::before { content: "\21BB"; color: var(--warn); font-weight: 400; }
+
+/* Model menu */
+.model-menu { position: absolute; top: 40px; left: 6px; right: 6px; z-index: 15; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.14); padding: 6px; max-height: 70vh; overflow-y: auto; }
+.mm-section + .mm-section { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 4px; }
+.mm-title { font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 4px 6px; display: flex; justify-content: space-between; text-transform: uppercase; letter-spacing: .03em; }
+.mm-list { list-style: none; margin: 0; padding: 0; }
+.mm-scroll { max-height: 220px; overflow-y: auto; }
+.mm-list button { width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+.mm-list button:hover { background: var(--surface-2); }
+.mm-list button[aria-current="true"] { background: var(--surface-2); font-weight: 600; }
+.mm-list .sub { color: var(--muted); font-weight: 400; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-list .empty-row { padding: 6px 8px; color: var(--muted); font-size: 12.5px; }
+.mm-check { padding: 6px; margin: 4px 0 0; border-top: 1px solid var(--border); }
+.mm-footer { width: 100%; border: 0; background: none; text-align: left; padding: 8px; border-radius: 8px; cursor: pointer; color: var(--accent); }
+.mm-footer:hover { background: var(--surface-2); }
+.link-btn { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 11.5px; padding: 0; text-transform: none; letter-spacing: 0; }
+
+.status-row { display: flex; align-items: flex-start; gap: 6px; }
+.status-row .status { flex: 1; min-width: 0; }
+.usage-link { font-size: 11.5px; padding-top: 5px; text-transform: none; letter-spacing: 0; }
+.top-actions { gap: 0; }
+.model-btn { max-width: none; flex: 1 1 auto; min-width: 0; }
+.top-actions { flex: none; }
+.top-actions .icon-btn { width: 30px; }
+
+/* AI-written script preview */
+details.code { font-size: 12px; margin: 2px 0 4px; }
+details.code summary { cursor: pointer; color: var(--muted); }
+details.code pre { background: var(--surface-2); padding: 8px; border-radius: 8px; max-height: 260px; overflow: auto; margin: 6px 0 0; white-space: pre; }
+.confirm .hint { margin: 0 0 6px; }
+
+/* Sheets sidebar is ~300px wide */
+.top-actions .icon-btn { width: 28px; }
+.mode { max-width: 128px; }
+</style>
+</head>
+<body class="booting">
+
+<div class="glow-frame" aria-hidden="true"></div>
+<div class="glow-haze" aria-hidden="true"></div>
+<div id="boot" class="boot" aria-hidden="true">
+  <p class="boot-name">Sheets AI</p>
+  <p class="boot-sub">Opening</p>
+</div>
+<header class="topbar">
+  <button id="model-btn" class="model-btn" title="Change provider or model" aria-label="Change provider or model">
+    <span class="dot" aria-hidden="true"></span><span id="model-label">Set up</span>
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+  </button>
+  <div class="top-actions">
+    <button id="new-btn" class="icon-btn" title="New chat" aria-label="New chat">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <button id="expand-btn" class="icon-btn" title="Open in a larger window" aria-label="Open in a larger window" hidden>
+      <svg class="i-expand" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5l-5 5M3.5 16.5l5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="i-dock" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4v12" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <button id="history-btn" class="icon-btn" title="Chat history" aria-label="Chat history">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 6.5V10l2.5 1.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <button id="settings-btn" class="icon-btn" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M10.3 3h3.4l.5 2.4c.6.2 1.2.6 1.7 1l2.3-.8 1.7 3-1.8 1.6a6.6 6.6 0 010 2l1.8 1.6-1.7 3-2.3-.8c-.5.4-1.1.8-1.7 1l-.5 2.4h-3.4l-.5-2.4c-.6-.2-1.2-.6-1.7-1l-2.3.8-1.7-3 1.8-1.6a6.6 6.6 0 010-2L4.1 8.6l1.7-3 2.3.8c.5-.4 1.1-.8 1.7-1z"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+  </div>
+</header>
+<div id="model-menu" class="model-menu" role="dialog" aria-label="Choose provider and model" hidden>
+  <div class="mm-section">
+    <div class="mm-title">Provider</div>
+    <ul id="mm-providers" class="mm-list"></ul>
+  </div>
+  <div class="mm-section">
+    <div class="mm-title">Model <button id="mm-refresh" class="link-btn" type="button">Refresh</button></div>
+    <ul id="mm-models" class="mm-list mm-scroll"></ul>
+  </div>
+  <label class="check mm-check"><input id="mm-autoswitch" type="checkbox"> Switch provider automatically when one is limited</label>
+  <button id="mm-settings" class="mm-footer" type="button">Settings and API keys</button>
+</div>
+
+<main id="chat" aria-live="polite">
+  <section id="empty" class="empty">
+    <h1>What should we do in this sheet?</h1>
+    <p class="muted">Type or speak a request. I can read, write, format, sort, chart and restructure your spreadsheet.</p>
+    <div class="chips" id="chips">
+      <button class="chip" data-prompt="Summarize what this sheet contains.">Summarize this sheet</button>
+      <button class="chip" data-prompt="Bold and freeze the header row, and auto-fit the column widths.">Tidy up the header</button>
+      <button class="chip" data-prompt="Highlight duplicate values in the selected range.">Highlight duplicates</button>
+      <button class="chip" data-prompt="Create a chart from the selected data.">Chart the selection</button>
+      <button class="chip" data-prompt="Add a totals row under the data with SUM formulas for each numeric column.">Add totals row</button>
+    </div>
+  </section>
+</main>
+
+<footer class="composer-wrap">
+  <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="Ask anything, or type / for commands" aria-label="Message"></textarea>
+    <div class="composer-row">
+      <select id="mode" class="mode" aria-label="Permission mode" title="Whether to ask before changing the sheet">
+        <option value="ask">Ask before edits</option>
+        <option value="auto">Edit automatically</option>
+      </select>
+      <button id="ctx-btn" class="ctx" title="Context used. Click to compact." aria-label="Context used">
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" class="ring-bg"/><circle id="ctx-ring" cx="10" cy="10" r="7" class="ring" stroke-dasharray="0 44"/></svg>
+      </button>
+      <span class="spacer"></span>
+      <button id="mic-btn" class="icon-btn mic" title="Voice input (Ctrl+Shift+Space)" aria-label="Voice input" aria-pressed="false">
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="7.5" y="3" width="5" height="9" rx="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M5 10a5 5 0 0010 0M10 15v2.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+      </button>
+      <button id="send-btn" class="send" title="Send (Enter)" aria-label="Send">
+        <svg class="i-send" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="i-stop" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="status-row"><div id="status" class="status muted"></div><button id="usage-btn" class="link-btn usage-link" type="button" title="Usage and limits">Usage</button></div>
+</footer>
+
+<!-- Settings -->
+<section id="view-settings" class="view" hidden aria-label="Settings">
+  <div class="view-head"><h2>Settings</h2><button class="icon-btn close" data-close aria-label="Close">✕</button></div>
+  <div class="view-body">
+    <label class="field">Provider
+      <select id="s-provider"></select>
+    </label>
+    <p id="s-note" class="hint"></p>
+    <label class="field">API key
+      <div class="row"><input id="s-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key"><button id="s-key-toggle" class="btn ghost" type="button">Show</button></div>
+    </label>
+    <p class="hint"><span id="s-key-note">Stored only on this device (not synced).</span> <a id="s-key-link" target="_blank" rel="noopener noreferrer">Get a key</a></p>
+    <label class="field" id="s-base-wrap">Base URL
+      <input id="s-base" type="url" placeholder="http://localhost:11434/v1">
+    </label>
+    <label class="field">Model
+      <div class="row"><select id="s-model-select"></select><button id="s-load-models" class="btn ghost" type="button">Refresh</button></div>
+      <input id="s-model" spellcheck="false" placeholder="Type a model name" hidden>
+    </label>
+    <p id="s-models-status" class="hint" role="status"></p>
+    <label class="check"><input id="s-autoswitch" type="checkbox"> Switch to another provider automatically when one is limited</label>
+    <details class="group">
+      <summary>Usage limits &amp; context</summary>
+      <p class="hint">Most providers don't report your remaining free quota. Enter your plan's daily limits to get a meter. The side panel counts your requests and tokens itself.</p>
+      <label class="field">Requests per day<input id="s-rpd" type="number" min="0" placeholder="e.g. 250"></label>
+      <label class="field">Tokens per day<input id="s-tpd" type="number" min="0" placeholder="optional"></label>
+      <label class="field">Context window (tokens)<input id="s-ctx" type="number" min="1000"></label>
+      <label class="check"><input id="s-autocompact" type="checkbox"> Auto-compact at 80% context</label>
+    </details>
+    <details class="group">
+      <summary>Voice</summary>
+      <label class="field">Language
+        <select id="s-lang">
+          <option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option>
+          <option value="hi-IN">Hindi</option><option value="es-ES">Spanish</option><option value="fr-FR">French</option>
+          <option value="de-DE">German</option><option value="pt-BR">Portuguese (Brazil)</option><option value="ja-JP">Japanese</option>
+        </select>
+      </label>
+      <label class="check"><input id="s-autosend" type="checkbox"> Send automatically when I stop speaking</label>
+      <label class="check"><input id="s-readaloud" type="checkbox"> Read replies aloud</label>
+      <button id="s-mic-perm" class="btn ghost" type="button">Allow microphone…</button>
+    </details>
+    <details class="group">
+      <summary>Shortcuts</summary>
+      <p class="hint">One per line, <code>name: prompt</code>. Use them as <code>/name</code>.</p>
+      <textarea id="s-shortcuts" rows="6" spellcheck="false"></textarea>
+    </details>
+    <div class="row actions">
+      <button id="s-test" class="btn ghost" type="button">Test connection</button>
+      <button id="s-save" class="btn primary" type="button">Save</button>
+    </div>
+    <p id="s-msg" class="hint" role="status"></p>
+  </div>
+</section>
+
+<!-- History -->
+<section id="view-history" class="view" hidden aria-label="Chat history">
+  <div class="view-head"><h2>Chats</h2><button class="icon-btn close" data-close aria-label="Close">✕</button></div>
+  <div class="view-body"><ul id="history-list" class="history-list"></ul></div>
+</section>
+
+<!-- Usage -->
+<section id="view-usage" class="view" hidden aria-label="Usage">
+  <div class="view-head"><h2>Usage</h2><button class="icon-btn close" data-close aria-label="Close">✕</button></div>
+  <div class="view-body" id="usage-body"></div>
+</section>
+
+
+
+<script type="application/json" id="boot-data"><?!= boot ?></script>
+<script>
+(() => {
+  // extension/lib/agent.js
+  async function runAgentTurn({
+    llm,
+    executor,
+    history,
+    userText,
+    system,
+    tools,
+    isMutating: isMutating2,
+    permissionMode = "ask",
+    confirm = async () => true,
+    onEvent = () => {
+    },
+    signal,
+    maxSteps = 25
+  }) {
+    const h = [...history, { role: "user", content: userText }];
+    const usage = { inputTokens: 0, outputTokens: 0, requests: 0, lastInputTokens: null };
+    let steps = 0;
+    let errorStreak = 0;
+    const MAX_ERROR_STREAK = 6;
+    const finish = (stoppedReason) => {
+      onEvent({ type: "done", stoppedReason });
+      return { history: h, usage, stoppedReason };
+    };
+    while (true) {
+      if (signal?.aborted) return finish("aborted");
+      const res = await llm.complete({ system, history: h, tools, signal });
+      usage.requests += 1;
+      usage.inputTokens += res.usage?.inputTokens || 0;
+      usage.outputTokens += res.usage?.outputTokens || 0;
+      usage.lastInputTokens = res.usage?.inputTokens ?? null;
+      onEvent({ type: "usage", usage: res.usage, rateLimits: res.rateLimits, providerId: res.providerId, model: res.model });
+      const toolCalls = res.toolCalls || [];
+      h.push({ role: "assistant", text: res.text || "", toolCalls, native: res.native ?? null });
+      onEvent({ type: "assistant", text: res.text || "", toolCalls });
+      if (!toolCalls.length) return finish("done");
+      const results = new Array(toolCalls.length);
+      const runOne = async (call2, i2) => {
+        if (signal?.aborted) {
+          results[i2] = { id: call2.id, name: call2.name, content: JSON.stringify({ error: "Stopped by the user." }), isError: true };
+          return;
+        }
+        onEvent({ type: "tool_start", call: call2 });
+        let r;
+        if (call2.parseError) {
+          r = { content: JSON.stringify({ error: call2.parseError }), isError: true };
+        } else if (isMutating2(call2.name) && permissionMode === "ask" && !await confirm(call2)) {
+          r = { content: JSON.stringify({ error: "The user declined this action. Ask what they would like instead." }), isError: true };
+        } else {
+          r = await executor.execute(call2.name, call2.input);
+        }
+        results[i2] = { id: call2.id, name: call2.name, content: r.content, isError: !!r.isError };
+        onEvent({ type: "tool_end", call: call2, result: r });
+      };
+      let i = 0;
+      while (i < toolCalls.length) {
+        if (isMutating2(toolCalls[i].name)) {
+          await runOne(toolCalls[i], i);
+          i++;
+          continue;
+        }
+        const start = i;
+        while (i < toolCalls.length && !isMutating2(toolCalls[i].name)) i++;
+        await Promise.all(toolCalls.slice(start, i).map((c, k) => runOne(c, start + k)));
+      }
+      for (const r of results) errorStreak = r.isError ? errorStreak + 1 : 0;
+      h.push({ role: "tool", results });
+      if (signal?.aborted) return finish("aborted");
+      if (errorStreak >= MAX_ERROR_STREAK) return finish("too_many_errors");
+      steps += 1;
+      if (steps >= maxSteps) return finish("max_steps");
+    }
+  }
+  function withContext(text, ctx) {
+    if (!ctx) return text;
+    const parts = [];
+    if (ctx.spreadsheetTitle) parts.push(`spreadsheet "${ctx.spreadsheetTitle}"`);
+    if (ctx.activeSheet) parts.push(`active sheet "${ctx.activeSheet}"`);
+    if (ctx.selection) parts.push(`selected range ${ctx.selection}`);
+    let out = parts.length ? `${text}
+
+[Context: ${parts.join(", ")}]` : text;
+    if (ctx.workbook) out += `${parts.length ? "\n" : "\n\n"}[Workbook]
+${ctx.workbook}`;
+    return out;
+  }
+
+  // extension/lib/providers.js
+  var ANTHROPIC_VERSION = "2026-10-21";
+  var PROVIDERS = {
+    anthropic: {
+      id: "anthropic",
+      name: "Anthropic Claude",
+      kind: "anthropic",
+      baseUrl: "https://api.anthropic.com/v1",
+      defaultModel: "claude-opus-5-5",
+      suggestedModels: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
+      contextWindow: 1e6,
+      supportsTools: true,
+      keyUrl: "https://platform.claude.com/settings/keys",
+      usageUrl: "https://platform.claude.com/usage"
+    },
+    gemini: {
+      id: "gemini",
+      name: "Google Gemini",
+      kind: "openai",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+      defaultModel: "gemini-flash-latest",
+      suggestedModels: ["gemini-flash-latest", "gemini-pro-latest"],
+      contextWindow: 1e6,
+      supportsTools: true,
+      keyUrl: "https://aistudio.google.com/apikey",
+      usageUrl: "https://aistudio.google.com/usage",
+      note: "Gemini does not report remaining quota. Enter your free-tier daily limits under Usage limits to see a meter."
+    },
+    openai: {
+      id: "openai",
+      name: "OpenAI",
+      kind: "openai",
+      baseUrl: "https://api.openai.com/v1",
+      defaultModel: "gpt-5",
+      suggestedModels: ["gpt-5", "gpt-5-mini"],
+      contextWindow: 4e5,
+      supportsTools: true,
+      maxTokensParam: "max_completion_tokens",
+      keyUrl: "https://platform.openai.com/api-keys",
+      usageUrl: "https://platform.openai.com/usage"
+    },
+    xai: {
+      id: "xai",
+      name: "xAI Grok",
+      kind: "openai",
+      baseUrl: "https://api.x.ai/v1",
+      defaultModel: "grok-4",
+      suggestedModels: ["grok-4"],
+      contextWindow: 256e3,
+      supportsTools: true,
+      keyUrl: "https://console.x.ai"
+    },
+    openrouter: {
+      id: "openrouter",
+      name: "OpenRouter (many models, some free)",
+      kind: "openai",
+      baseUrl: "https://openrouter.ai/api/v1",
+      defaultModel: "openrouter/auto",
+      suggestedModels: ["openrouter/auto"],
+      contextWindow: 128e3,
+      supportsTools: true,
+      keyUrl: "https://openrouter.ai/keys",
+      note: "OpenRouter reports credit usage and free-tier status for your key."
+    },
+    groq: {
+      id: "groq",
+      name: "Groq",
+      kind: "openai",
+      baseUrl: "https://api.groq.com/openai/v1",
+      defaultModel: "openai/gpt-oss-120b",
+      suggestedModels: ["openai/gpt-oss-120b"],
+      contextWindow: 128e3,
+      supportsTools: true,
+      keyUrl: "https://console.groq.com/keys"
+    },
+    nvidia: {
+      id: "nvidia",
+      name: "NVIDIA",
+      kind: "openai",
+      baseUrl: "https://integrate.api.nvidia.com/v1",
+      defaultModel: "meta/llama-3.3-70b-instruct",
+      suggestedModels: ["meta/llama-3.3-70b-instruct"],
+      contextWindow: 128e3,
+      supportsTools: true,
+      keyUrl: "https://build.nvidia.com"
+    },
+    perplexity: {
+      id: "perplexity",
+      name: "Perplexity (chat only)",
+      kind: "openai",
+      baseUrl: "https://api.perplexity.ai",
+      defaultModel: "sonar-pro",
+      suggestedModels: ["sonar-pro", "sonar"],
+      contextWindow: 128e3,
+      supportsTools: false,
+      keyUrl: "https://www.perplexity.ai/settings/api",
+      note: "Perplexity has no tool calling here, so it can answer questions but cannot edit the sheet."
+    },
+    custom: {
+      id: "custom",
+      name: "Custom (OpenAI-compatible)",
+      kind: "openai",
+      baseUrl: "",
+      defaultModel: "",
+      suggestedModels: [],
+      contextWindow: 128e3,
+      supportsTools: true,
+      requiresKey: false,
+      note: "Any OpenAI-compatible endpoint, e.g. Ollama at http://localhost:11434/v1"
+    }
+  };
+  function getProvider(id) {
+    const p = PROVIDERS[id];
+    if (!p) throw new Error(`Unknown provider: ${id}`);
+    return p;
+  }
+  function toProviderTools(kind, tools) {
+    if (kind === "anthropic") return tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters }));
+    return tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } }));
+  }
+  var sameProvider = (msg, providerId) => msg.native && msg.native.providerId === providerId;
+  function toAnthropicMessages(history, providerId) {
+    return history.map((m) => {
+      if (m.role === "user") return { role: "user", content: m.content };
+      if (m.role === "tool") {
+        return {
+          role: "user",
+          content: m.results.map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.content, is_error: !!r.isError }))
+        };
+      }
+      if (sameProvider(m, providerId)) return { role: "assistant", content: m.native.message };
+      const blocks = [];
+      if (m.text) blocks.push({ type: "text", text: m.text });
+      for (const c of m.toolCalls || []) blocks.push({ type: "tool_use", id: c.id, name: c.name, input: c.input });
+      if (!blocks.length) blocks.push({ type: "text", text: "(no response)" });
+      return { role: "assistant", content: blocks };
+    });
+  }
+  function toOpenAIMessages(history, system, providerId) {
+    const out = [{ role: "system", content: system }];
+    for (const m of history) {
+      if (m.role === "user") out.push({ role: "user", content: m.content });
+      else if (m.role === "tool") for (const r of m.results) out.push({ role: "tool", tool_call_id: r.id, content: r.content });
+      else if (sameProvider(m, providerId)) out.push(m.native.message);
+      else {
+        const msg = { role: "assistant", content: m.text || "" };
+        if (m.toolCalls?.length) {
+          msg.tool_calls = m.toolCalls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.input) } }));
+        }
+        out.push(msg);
+      }
+    }
+    return out;
+  }
+  function resolveBaseUrl({ providerId, baseUrl }) {
+    const p = getProvider(providerId);
+    const url = (baseUrl || p.baseUrl || "").replace(/\/+$/, "");
+    if (!url) throw new Error("Set a base URL for the custom provider in Settings.");
+    return url;
+  }
+  function authHeaders(providerId, apiKey) {
+    const p = getProvider(providerId);
+    if (p.kind === "anthropic") {
+      return {
+        "x-api-key": apiKey,
+        "anthropic-version": ANTHROPIC_VERSION,
+        "anthropic-dangerous-direct-browser-access": "true"
+      };
+    }
+    return apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
+  }
+  function buildRequest({ providerId, apiKey, model, baseUrl, system, history, tools, maxTokens = 16e3 }) {
+    const p = getProvider(providerId);
+    if (p.requiresKey !== false && !apiKey) throw new Error(`Add your ${p.name} API key in Settings.`);
+    if (!model) throw new Error("Choose a model in Settings.");
+    const base = resolveBaseUrl({ providerId, baseUrl });
+    const headers = { "content-type": "application/json", ...authHeaders(providerId, apiKey) };
+    const useTools = p.supportsTools && tools?.length;
+    if (p.kind === "anthropic") {
+      const body2 = { model, max_tokens: maxTokens, system, messages: toAnthropicMessages(history, providerId) };
+      if (useTools) body2.tools = toProviderTools("anthropic", tools);
+      return { url: `${base}/messages`, init: { method: "POST", headers, body: JSON.stringify(body2) } };
+    }
+    const body = { model, messages: toOpenAIMessages(history, system, providerId) };
+    body[p.maxTokensParam || "max_tokens"] = maxTokens;
+    if (useTools) body.tools = toProviderTools("openai", tools);
+    return { url: `${base}/chat/completions`, init: { method: "POST", headers, body: JSON.stringify(body) } };
+  }
+  var idCounter = 0;
+  var genId = () => `call_${Date.now().toString(36)}_${(idCounter++).toString(36)}`;
+  function parseResponse(kind, json, providerId) {
+    if (kind === "anthropic") {
+      const content = json.content || [];
+      let text2 = content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
+      if (json.stop_reason === "refusal" && !text2) text2 = "The model declined this request. Try rephrasing it.";
+      const toolCalls2 = content.filter((b) => b.type === "tool_use").map((b) => ({ id: b.id, name: b.name, input: b.input ?? {} }));
+      const u2 = json.usage || {};
+      return {
+        text: text2,
+        toolCalls: toolCalls2,
+        stopReason: json.stop_reason,
+        usage: {
+          inputTokens: (u2.input_tokens || 0) + (u2.cache_read_input_tokens || 0) + (u2.cache_creation_input_tokens || 0),
+          outputTokens: u2.output_tokens || 0
+        },
+        native: { providerId, message: content }
+      };
+    }
+    const choice = json.choices?.[0] || {};
+    const message = { ...choice.message || { role: "assistant", content: "" } };
+    if (message.tool_calls) message.tool_calls = message.tool_calls.map((tc) => tc.id ? tc : { ...tc, id: genId() });
+    const toolCalls = (message.tool_calls || []).map((tc) => {
+      const call2 = { id: tc.id, name: tc.function?.name, input: {} };
+      try {
+        call2.input = tc.function?.arguments ? JSON.parse(tc.function.arguments) : {};
+      } catch (e) {
+        call2.parseError = `Invalid JSON arguments: ${e.message}`;
+      }
+      return call2;
+    });
+    const text = typeof message.content === "string" ? message.content : Array.isArray(message.content) ? message.content.map((c) => c.text || "").join("") : "";
+    const u = json.usage || {};
+    return {
+      text,
+      toolCalls,
+      stopReason: choice.finish_reason,
+      usage: { inputTokens: u.prompt_tokens || 0, outputTokens: u.completion_tokens || 0 },
+      native: { providerId, message }
+    };
+  }
+  var num = (v) => v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v);
+  function parseRateLimitHeaders(headers) {
+    const get = (k) => headers.get(k);
+    const a = {
+      requestsLimit: num(get("anthropic-ratelimit-requests-limit")),
+      requestsRemaining: num(get("anthropic-ratelimit-requests-remaining")),
+      tokensLimit: num(get("anthropic-ratelimit-tokens-limit")),
+      tokensRemaining: num(get("anthropic-ratelimit-tokens-remaining")),
+      reset: get("anthropic-ratelimit-tokens-reset") || get("anthropic-ratelimit-requests-reset")
+    };
+    const o = {
+      requestsLimit: num(get("x-ratelimit-limit-requests")),
+      requestsRemaining: num(get("x-ratelimit-remaining-requests")),
+      tokensLimit: num(get("x-ratelimit-limit-tokens")),
+      tokensRemaining: num(get("x-ratelimit-remaining-tokens")),
+      reset: get("x-ratelimit-reset-requests") || get("x-ratelimit-reset-tokens")
+    };
+    for (const r of [a, o]) {
+      if (r.requestsLimit != null || r.requestsRemaining != null || r.tokensLimit != null || r.tokensRemaining != null) return r;
+    }
+    return null;
+  }
+  function describeApiError(status, bodyText, headers) {
+    let detail;
+    try {
+      const j = JSON.parse(bodyText);
+      const e = Array.isArray(j) ? j[0]?.error : j.error;
+      detail = (typeof e === "string" ? e : e?.message) || j.message || "";
+    } catch {
+      detail = (bodyText || "").slice(0, 300);
+    }
+    let retryAfterSec = num(headers?.get?.("retry-after"));
+    if (retryAfterSec == null) {
+      const m = detail.match(/retry in ([\d.]+)\s*s/i);
+      if (m) retryAfterSec = Math.ceil(Number(m[1]));
+    }
+    const quotaExhausted = status === 429 || /quota|RESOURCE_EXHAUSTED|rate limit/i.test(detail);
+    const modelUnavailable = [400, 403, 404].includes(status) && /model/i.test(detail) && /not found|does not exist|decommission|no longer|not supported|deprecated|(do not|don't) have access|not available|unknown model|invalid model/i.test(detail);
+    let message;
+    if (modelUnavailable) message = `This model isn't available for your API key (it may have been retired). ${detail}`.trim();
+    else if (status === 401 || status === 403) message = `The provider rejected your API key (HTTP ${status}). Check it in Settings.${detail ? ` ${detail}` : ""}`;
+    else if (status === 429) message = `Rate limit or quota reached${retryAfterSec ? ` (retry in ${retryAfterSec}s)` : ""}. ${detail}`.trim();
+    else message = `Provider error (HTTP ${status}). ${detail}`.trim();
+    return { message, retryAfterSec, quotaExhausted, modelUnavailable };
+  }
+
+  // extension/lib/llmClient.js
+  var LlmApiError = class extends Error {
+    constructor({ status, message, retryAfterSec, quotaExhausted, modelUnavailable = false }) {
+      super(message);
+      this.name = "LlmApiError";
+      this.status = status;
+      this.retryAfterSec = retryAfterSec;
+      this.quotaExhausted = quotaExhausted;
+      this.modelUnavailable = modelUnavailable;
+    }
+  };
+  var RETRYABLE = /* @__PURE__ */ new Set([500, 502, 503, 504, 529]);
+  function createLlmClient({ providerId, apiKey, model, baseUrl, fetch: fetchImpl = globalThis.fetch.bind(globalThis), retryDelayMs = 1500, timeoutMs = 0 }) {
+    const provider = getProvider(providerId);
+    async function send(url, init, userSignal) {
+      const timeout = timeoutMs ? AbortSignal.timeout(timeoutMs) : null;
+      const signal = timeout && userSignal ? AbortSignal.any([userSignal, timeout]) : timeout || userSignal;
+      const attempt = async () => {
+        try {
+          return await fetchImpl(url, { ...init, signal });
+        } catch (e) {
+          if (timeout?.aborted && !userSignal?.aborted) {
+            throw new LlmApiError({ status: 408, message: `${provider.name} took too long to respond (over ${Math.round(timeoutMs / 1e3)}s).`, retryAfterSec: null, quotaExhausted: false });
+          }
+          throw e;
+        }
+      };
+      let res = await attempt();
+      if (RETRYABLE.has(res.status)) {
+        await new Promise((r) => setTimeout(r, retryDelayMs));
+        res = await attempt();
+      }
+      if (!res.ok) {
+        const body = await res.text();
+        throw new LlmApiError({ status: res.status, ...describeApiError(res.status, body, res.headers) });
+      }
+      return res;
+    }
+    return {
+      providerId,
+      model,
+      provider,
+      /** @param {{system:string, history:any[], tools:any[], maxTokens?:number, signal?:AbortSignal}} o */
+      async complete({ system, history, tools, maxTokens, signal }) {
+        const { url, init } = buildRequest({ providerId, apiKey, model, baseUrl, system, history, tools, maxTokens });
+        const res = await send(url, init, signal);
+        const parsed = parseResponse(provider.kind, await res.json(), providerId);
+        return { ...parsed, rateLimits: parseRateLimitHeaders(res.headers) };
+      },
+      /** @returns {Promise<string[]>} */
+      async listModels() {
+        const base = resolveBaseUrl({ providerId, baseUrl });
+        const url = provider.kind === "anthropic" ? `${base}/models?limit=100` : `${base}/models`;
+        const res = await send(url, { method: "GET", headers: authHeaders(providerId, apiKey) });
+        const j = await res.json();
+        return (j.data || j.models || []).map((m) => String(m.id || m.name).replace(/^models\//, "")).sort();
+      },
+      /** Account-level usage where the provider exposes it (OpenRouter). */
+      async getAccountUsage() {
+        if (providerId !== "openrouter") return null;
+        const res = await send("https://openrouter.ai/api/v1/key", { method: "GET", headers: authHeaders(providerId, apiKey) });
+        const d = (await res.json()).data || {};
+        return { usage: d.usage ?? null, limit: d.limit ?? null, limitRemaining: d.limit_remaining ?? null, isFreeTier: !!d.is_free_tier };
+      }
+    };
+  }
+
+  // extension/lib/a1.js
+  function colToIndex(letters) {
+    let n = 0;
+    for (const ch of letters.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+    return n - 1;
+  }
+  function indexToCol(index) {
+    let s = "";
+    let n = index + 1;
+    while (n > 0) {
+      const r = (n - 1) % 26;
+      s = String.fromCharCode(65 + r) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+  function splitSheet(ref) {
+    const bang = ref.lastIndexOf("!");
+    if (bang === -1) return { sheet: null, rest: ref };
+    let sheet = ref.slice(0, bang);
+    if (sheet.startsWith("'") && sheet.endsWith("'")) sheet = sheet.slice(1, -1).replace(/''/g, "'");
+    return { sheet, rest: ref.slice(bang + 1) };
+  }
+  var CELL_RE = /^([A-Za-z]{1,3})(\d+)$/;
+  function parseA1(ref) {
+    const { sheet, rest } = splitSheet(ref.trim());
+    const [a, b = a] = rest.split(":");
+    const ma = a.match(CELL_RE);
+    const mb = b.match(CELL_RE);
+    if (!ma || !mb) throw new Error(`Not a bounded A1 range: ${ref}`);
+    return {
+      sheet,
+      startRow: Number(ma[2]) - 1,
+      startCol: colToIndex(ma[1]),
+      endRow: Number(mb[2]) - 1,
+      endCol: colToIndex(mb[1])
+    };
+  }
+  function quoteSheetName(name) {
+    return /^[A-Za-z0-9_]+$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`;
+  }
+  function sheetPrefix(ref) {
+    const bang = ref.lastIndexOf("!");
+    return bang === -1 ? "" : ref.slice(0, bang + 1);
+  }
+  function rangeForValues(ref, values) {
+    const prefix = sheetPrefix(ref);
+    const startPart = ref.slice(prefix.length).split(":")[0];
+    const { startRow, startCol } = parseA1(startPart);
+    const rows = Math.max(values.length, 1);
+    const cols = Math.max(1, ...values.map((r) => r.length));
+    const start = `${indexToCol(startCol)}${startRow + 1}`;
+    const end = `${indexToCol(startCol + cols - 1)}${startRow + rows}`;
+    return `${prefix}${start}:${end}`;
+  }
+  function padGrid(values, rows, cols) {
+    return Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_2, c) => values[r]?.[c] ?? ""));
+  }
+  function parseRangeLoose(ref) {
+    const trimmed = ref.trim();
+    const bang = trimmed.lastIndexOf("!");
+    let sheet = null;
+    let rest = trimmed;
+    if (bang !== -1) {
+      sheet = trimmed.slice(0, bang);
+      rest = trimmed.slice(bang + 1);
+    }
+    if (sheet && sheet.startsWith("'") && sheet.endsWith("'")) sheet = sheet.slice(1, -1).replace(/''/g, "'");
+    const part = /^([A-Za-z]{1,3})?(\d+)?$/;
+    const [a, b = a] = rest.split(":");
+    const ma = a.match(part);
+    const mb = b.match(part);
+    const valid = ma && mb && (ma[1] || ma[2]) && (mb[1] || mb[2]);
+    if (!valid) {
+      if (bang === -1 && rest) return { sheet: rest.replace(/^'|'$/g, "").replace(/''/g, "'"), startRow: null, endRow: null, startCol: null, endCol: null };
+      throw new Error(`Not a valid A1 range: ${ref}`);
+    }
+    return {
+      sheet,
+      startRow: ma[2] ? Number(ma[2]) - 1 : null,
+      endRow: mb[2] ? Number(mb[2]) : null,
+      startCol: ma[1] ? colToIndex(ma[1]) : null,
+      endCol: mb[1] ? colToIndex(mb[1]) + 1 : null
+    };
+  }
+
+  // extension/lib/sheetUrl.js
+  var ID_RE = /\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/;
+  function parseSheetUrl(url) {
+    if (!url) return null;
+    let u;
+    try {
+      u = new URL(url);
+    } catch {
+      return null;
+    }
+    if (u.hostname !== "docs.google.com") return null;
+    const m = u.pathname.match(ID_RE);
+    if (!m) return null;
+    const gidStr = new URLSearchParams(u.hash.replace(/^#/, "")).get("gid") ?? u.searchParams.get("gid");
+    const gid = gidStr != null && /^\d+$/.test(gidStr) ? Number(gidStr) : null;
+    return { spreadsheetId: m[1], gid };
+  }
+
+  // extension/lib/sheetOps.js
+  function toGridRange(ref, resolveSheetId) {
+    const p = parseRangeLoose(ref);
+    const g = { sheetId: resolveSheetId(p.sheet) };
+    if (p.startRow != null) g.startRowIndex = p.startRow;
+    if (p.endRow != null) g.endRowIndex = p.endRow;
+    if (p.startCol != null) g.startColumnIndex = p.startCol;
+    if (p.endCol != null) g.endColumnIndex = p.endCol;
+    return g;
+  }
+  var NAMED_COLORS = {
+    black: "#000000",
+    white: "#ffffff",
+    red: "#ea4335",
+    green: "#34a853",
+    blue: "#4285f4",
+    yellow: "#fbbc04",
+    orange: "#ff6d01",
+    purple: "#9334e6",
+    gray: "#999999",
+    grey: "#999999",
+    "light red": "#f4cccc",
+    "light green": "#d9ead3",
+    "light blue": "#cfe2f3",
+    "light yellow": "#fff2cc",
+    "light orange": "#fce5cd",
+    "light purple": "#d9d2e9",
+    "light gray": "#efefef",
+    "light grey": "#efefef",
+    "dark red": "#990000",
+    "dark green": "#274e13",
+    "dark blue": "#1c4587",
+    "dark gray": "#434343",
+    "dark grey": "#434343"
+  };
+  function hexToColor(input2) {
+    let s = String(input2).trim().toLowerCase();
+    if (NAMED_COLORS[s]) s = NAMED_COLORS[s];
+    s = s.replace(/^#/, "");
+    if (/^[0-9a-f]{3}$/.test(s)) s = s.split("").map((c) => c + c).join("");
+    if (!/^[0-9a-f]{6}$/.test(s)) throw new Error(`Unknown color "${input2}". Use a hex color like #d9ead3.`);
+    const n = (i) => Math.round(parseInt(s.slice(i, i + 2), 16) / 255 * 1e3) / 1e3;
+    return { red: n(0), green: n(2), blue: n(4) };
+  }
+  var NUMBER_FORMATS = {
+    currency: { type: "CURRENCY", pattern: "$#,##0.00" },
+    percent: { type: "PERCENT", pattern: "0.0%" },
+    number: { type: "NUMBER", pattern: "#,##0.00" },
+    integer: { type: "NUMBER", pattern: "#,##0" },
+    date: { type: "DATE", pattern: "yyyy-mm-dd" },
+    datetime: { type: "DATE_TIME", pattern: "yyyy-mm-dd hh:mm" },
+    time: { type: "TIME", pattern: "hh:mm" },
+    text: { type: "TEXT" }
+  };
+  var ALIGN = { left: "LEFT", center: "CENTER", centre: "CENTER", right: "RIGHT", top: "TOP", middle: "MIDDLE", bottom: "BOTTOM" };
+  function formatCellsRequests(grid2, o) {
+    const fmt2 = {};
+    const fields = [];
+    const text = {};
+    for (const k of ["bold", "italic", "underline", "strikethrough"]) {
+      if (typeof o[k] === "boolean") {
+        text[k] = o[k];
+        fields.push(`userEnteredFormat.textFormat.${k}`);
+      }
+    }
+    if (o.font_size) {
+      text.fontSize = Number(o.font_size);
+      fields.push("userEnteredFormat.textFormat.fontSize");
+    }
+    if (o.font_color) {
+      text.foregroundColor = hexToColor(o.font_color);
+      fields.push("userEnteredFormat.textFormat.foregroundColor");
+    }
+    if (Object.keys(text).length) fmt2.textFormat = text;
+    if (o.background_color) {
+      fmt2.backgroundColor = hexToColor(o.background_color);
+      fields.push("userEnteredFormat.backgroundColor");
+    }
+    if (o.number_format) {
+      fmt2.numberFormat = NUMBER_FORMATS[String(o.number_format).toLowerCase()] || { type: "NUMBER", pattern: String(o.number_format) };
+      fields.push("userEnteredFormat.numberFormat");
+    }
+    if (o.horizontal_align) {
+      fmt2.horizontalAlignment = ALIGN[String(o.horizontal_align).toLowerCase()] || "LEFT";
+      fields.push("userEnteredFormat.horizontalAlignment");
+    }
+    if (o.vertical_align) {
+      fmt2.verticalAlignment = ALIGN[String(o.vertical_align).toLowerCase()] || "MIDDLE";
+      fields.push("userEnteredFormat.verticalAlignment");
+    }
+    if (typeof o.wrap === "boolean") {
+      fmt2.wrapStrategy = o.wrap ? "WRAP" : "OVERFLOW_CELL";
+      fields.push("userEnteredFormat.wrapStrategy");
+    }
+    const requests = [];
+    if (fields.length) requests.push({ repeatCell: { range: grid2, cell: { userEnteredFormat: fmt2 }, fields: fields.join(",") } });
+    if (o.borders) {
+      const line = { style: "SOLID", color: hexToColor("#b7b7b7") };
+      requests.push({ updateBorders: { range: grid2, top: line, bottom: line, left: line, right: line, innerHorizontal: line, innerVertical: line } });
+    }
+    if (!requests.length) throw new Error("Nothing to format: pass at least one formatting option.");
+    return requests;
+  }
+  var startIndex = (start) => typeof start === "string" && /^[A-Za-z]+$/.test(start) ? colToIndex(start) : Number(start) - 1;
+  function dimensionRequest(sheetId, { action, dimension, start, count = 1 }) {
+    const dim = /^col/i.test(dimension) ? "COLUMNS" : "ROWS";
+    const s = startIndex(start);
+    if (!(s >= 0)) throw new Error(`Invalid start "${start}"`);
+    const range = { sheetId, dimension: dim, startIndex: s, endIndex: s + Number(count) };
+    if (action === "delete") return { deleteDimension: { range } };
+    if (action === "insert") return { insertDimension: { range, inheritFromBefore: s > 0 } };
+    throw new Error('action must be "insert" or "delete"');
+  }
+  function freezeRequest(sheetId, { rows = 0, columns = 0 }) {
+    return {
+      updateSheetProperties: {
+        properties: { sheetId, gridProperties: { frozenRowCount: Number(rows), frozenColumnCount: Number(columns) } },
+        fields: "gridProperties.frozenRowCount,gridProperties.frozenColumnCount"
+      }
+    };
+  }
+  function sortRequest(grid2, { column, ascending = true, has_header = false }) {
+    const range = { ...grid2 };
+    if (has_header) range.startRowIndex = (range.startRowIndex ?? 0) + 1;
+    return { sortRange: { range, sortSpecs: [{ dimensionIndex: colToIndex(String(column)), sortOrder: ascending ? "ASCENDING" : "DESCENDING" }] } };
+  }
+  function mergeRequest(grid2) {
+    return { mergeCells: { range: grid2, mergeType: "MERGE_ALL" } };
+  }
+  function addSheetRequest({ title, rows, columns }) {
+    const properties = { title };
+    if (rows || columns) properties.gridProperties = { ...rows ? { rowCount: Number(rows) } : {}, ...columns ? { columnCount: Number(columns) } : {} };
+    return { addSheet: { properties } };
+  }
+  function resizeColumnsRequest(sheetId, { from, to, width }) {
+    const dimensions = { sheetId, dimension: "COLUMNS", startIndex: colToIndex(from), endIndex: colToIndex(to || from) + 1 };
+    if (width) return { updateDimensionProperties: { range: dimensions, properties: { pixelSize: Number(width) }, fields: "pixelSize" } };
+    return { autoResizeDimensions: { dimensions } };
+  }
+  var CHART_TYPES = { column: "COLUMN", bar: "BAR", line: "LINE", area: "AREA", scatter: "SCATTER", combo: "COMBO", pie: "PIE" };
+  function chartRequest({ data, type, title = "", anchor, headers = true }) {
+    const t = CHART_TYPES[String(type).toLowerCase()];
+    if (!t) throw new Error(`Unknown chart type "${type}". Use one of: ${Object.keys(CHART_TYPES).join(", ")}.`);
+    if (data.startRowIndex == null || data.endRowIndex == null) throw new Error('Chart data must include rows, e.g. "Sales!A1:C13".');
+    if (data.startColumnIndex == null || data.endColumnIndex == null) throw new Error('Chart data must include columns, e.g. "Sales!A1:C13".');
+    if (data.endColumnIndex - data.startColumnIndex < 2) throw new Error("Chart data needs a label column and at least one value column.");
+    const col = (i) => ({ ...data, startColumnIndex: data.startColumnIndex + i, endColumnIndex: data.startColumnIndex + i + 1 });
+    const src = (g) => ({ sourceRange: { sources: [g] } });
+    const position = { overlayPosition: { anchorCell: anchor, widthPixels: 560, heightPixels: 340 } };
+    let spec;
+    if (t === "PIE") {
+      spec = { title, pieChart: { legendPosition: "RIGHT_LEGEND", domain: src(col(0)), series: src(col(1)) } };
+    } else {
+      const series = [];
+      for (let i = 1; i < data.endColumnIndex - data.startColumnIndex; i++) series.push({ series: src(col(i)), targetAxis: "LEFT_AXIS" });
+      spec = {
+        title,
+        basicChart: {
+          chartType: t,
+          legendPosition: "BOTTOM_LEGEND",
+          axis: [{ position: "BOTTOM_AXIS" }, { position: "LEFT_AXIS" }],
+          domains: [{ domain: src(col(0)) }],
+          series,
+          headerCount: headers ? 1 : 0
+        }
+      };
+    }
+    return { addChart: { chart: { spec, position } } };
+  }
+  var CONDITIONS = {
+    greater_than: "NUMBER_GREATER",
+    greater_or_equal: "NUMBER_GREATER_THAN_EQ",
+    less_than: "NUMBER_LESS",
+    less_or_equal: "NUMBER_LESS_THAN_EQ",
+    equal_to: "NUMBER_EQ",
+    between: "NUMBER_BETWEEN",
+    text_contains: "TEXT_CONTAINS",
+    text_equals: "TEXT_EQ",
+    empty: "BLANK",
+    not_empty: "NOT_BLANK",
+    custom_formula: "CUSTOM_FORMULA"
+  };
+  var absolute = (a1) => a1.replace(/([A-Za-z]+)(\d+)/g, "$$$1$$$2");
+  function conditionalFormatRequest(grid2, a1, o) {
+    const rule = String(o.rule).toLowerCase();
+    if (rule === "color_scale") {
+      return {
+        addConditionalFormatRule: {
+          index: 0,
+          rule: {
+            ranges: [grid2],
+            gradientRule: {
+              minpoint: { type: "MIN", color: hexToColor(o.font_color || "#ffffff") },
+              maxpoint: { type: "MAX", color: hexToColor(o.background_color || "#57bb8a") }
+            }
+          }
+        }
+      };
+    }
+    const format = {};
+    format.backgroundColor = hexToColor(o.background_color || (rule === "duplicate" ? "#f4cccc" : "#d9ead3"));
+    if (o.font_color || o.bold) format.textFormat = { ...o.font_color ? { foregroundColor: hexToColor(o.font_color) } : {}, ...o.bold ? { bold: true } : {} };
+    let condition;
+    if (rule === "duplicate") {
+      const local = a1.slice(a1.lastIndexOf("!") + 1);
+      const first = local.split(":")[0];
+      condition = { type: "CUSTOM_FORMULA", values: [{ userEnteredValue: `=COUNTIF(${absolute(local)},${first})>1` }] };
+    } else {
+      const type = CONDITIONS[rule];
+      if (!type) throw new Error(`Unknown rule "${o.rule}". Use one of: ${[...Object.keys(CONDITIONS), "duplicate", "color_scale"].join(", ")}.`);
+      const values = [o.value, o.value2].filter((v) => v != null && v !== "").map((v) => ({ userEnteredValue: String(v) }));
+      condition = values.length ? { type, values } : { type };
+    }
+    return { addConditionalFormatRule: { index: 0, rule: { ranges: [grid2], booleanRule: { condition, format } } } };
+  }
+  function dropdownRequest(grid2, { values, checkbox = false, strict = true }) {
+    const condition = checkbox ? { type: "BOOLEAN" } : { type: "ONE_OF_LIST", values: (values || []).map((v) => ({ userEnteredValue: String(v) })) };
+    if (!checkbox && !condition.values.length) throw new Error('Pass the dropdown options in "values".');
+    return { setDataValidation: { range: grid2, rule: { condition, showCustomUi: true, strict } } };
+  }
+
+  // extension/lib/tools.js
+  var MAX_READ_ROWS = 500;
+  var MAX_READ_CELLS = 6e3;
+  var MAX_MATCHES = 100;
+  var spreadsheetProp = { type: "string", description: "Optional URL or ID of a different spreadsheet file. Omit for the open spreadsheet." };
+  var rangeProp = { type: "string", description: 'A1 range, e.g. "Sales!A1:D20". Without a sheet name the active sheet is used.' };
+  var sheetProp = { type: "string", description: "Sheet (tab) name. Omit for the active sheet." };
+  var colorProp = { type: "string", description: 'Hex color like "#d9ead3", or a simple name like "light green".' };
+  var grid = { type: "array", items: { type: "array", items: {} }, description: '2D array of rows; each row is an array of cell values. Strings starting with "=" are formulas.' };
+  var TOOL_DEFS = [
+    {
+      name: "get_spreadsheet_info",
+      description: "Get the spreadsheet title, every sheet (name, numeric sheetId, size, frozen rows), named ranges, the active sheet and the user selection. Call this first when you need sheet names or sheetIds.",
+      parameters: { type: "object", properties: { spreadsheet: spreadsheetProp }, additionalProperties: false }
+    },
+    {
+      name: "read_range",
+      description: 'Read cell values from an A1 range such as "Sheet1!A1:D20" or "Sheet1" (whole sheet). Returns formatted values, or formulas when formulas=true. Large results are truncated.',
+      parameters: {
+        type: "object",
+        properties: { range: { type: "string" }, formulas: { type: "boolean", description: "Return formulas instead of computed values." }, spreadsheet: spreadsheetProp },
+        required: ["range"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "write_range",
+      description: 'Write values or formulas starting at the top-left cell of an A1 range (e.g. "Sheet1!B2"). Input is parsed as if typed by the user, so "=SUM(A1:A5)" becomes a formula and "5%" a number. The user can undo this.',
+      parameters: { type: "object", properties: { range: { type: "string" }, values: grid, spreadsheet: spreadsheetProp }, required: ["range", "values"], additionalProperties: false }
+    },
+    {
+      name: "append_rows",
+      description: "Append rows after the last row of data in a sheet (or a table range). The user can undo this.",
+      parameters: {
+        type: "object",
+        properties: { sheet: { type: "string", description: "Sheet name or A1 table range" }, values: grid, spreadsheet: spreadsheetProp },
+        required: ["sheet", "values"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "clear_range",
+      description: "Clear values (not formatting) in an A1 range. The user can undo this.",
+      parameters: { type: "object", properties: { range: { type: "string" } }, required: ["range"], additionalProperties: false }
+    },
+    {
+      name: "find_in_sheet",
+      description: "Find cells whose displayed value contains the query (case-insensitive unless match_case). Returns A1 locations.",
+      parameters: {
+        type: "object",
+        properties: { query: { type: "string" }, sheet: { type: "string", description: "Sheet name; defaults to the active sheet" }, match_case: { type: "boolean" }, spreadsheet: spreadsheetProp },
+        required: ["query"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "format_cells",
+      description: "Format a range: bold/italic, font size and color, background color, number format, alignment, wrapping, borders.",
+      parameters: {
+        type: "object",
+        properties: {
+          range: rangeProp,
+          bold: { type: "boolean" },
+          italic: { type: "boolean" },
+          underline: { type: "boolean" },
+          font_size: { type: "number" },
+          font_color: colorProp,
+          background_color: colorProp,
+          number_format: { type: "string", description: 'currency, percent, number, integer, date, datetime, time, text, or a custom pattern like "#,##0.0"' },
+          horizontal_align: { type: "string", enum: ["left", "center", "right"] },
+          vertical_align: { type: "string", enum: ["top", "middle", "bottom"] },
+          wrap: { type: "boolean" },
+          borders: { type: "boolean", description: "Add thin borders around and inside the range" }
+        },
+        required: ["range"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "add_chart",
+      description: "Create a chart. data_range must include the header row; its first column is used for labels and the other columns become series.",
+      parameters: {
+        type: "object",
+        properties: {
+          data_range: { type: "string", description: 'e.g. "Sales!A1:C13"' },
+          type: { type: "string", enum: ["column", "bar", "line", "area", "pie", "scatter", "combo"] },
+          title: { type: "string" },
+          anchor_cell: { type: "string", description: 'Top-left cell where the chart is placed, e.g. "Dashboard!E2"' }
+        },
+        required: ["data_range", "type", "anchor_cell"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "add_conditional_format",
+      description: "Highlight cells that match a rule, or add a color scale.",
+      parameters: {
+        type: "object",
+        properties: {
+          range: rangeProp,
+          rule: {
+            type: "string",
+            enum: ["greater_than", "greater_or_equal", "less_than", "less_or_equal", "equal_to", "between", "text_contains", "text_equals", "empty", "not_empty", "duplicate", "custom_formula", "color_scale"]
+          },
+          value: { type: "string", description: 'Comparison value, or the formula for custom_formula (e.g. "=$C2>100")' },
+          value2: { type: "string", description: 'Upper bound for "between"' },
+          background_color: colorProp,
+          font_color: colorProp,
+          bold: { type: "boolean" }
+        },
+        required: ["range", "rule"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "sort_range",
+      description: "Sort a range by one column.",
+      parameters: {
+        type: "object",
+        properties: { range: rangeProp, column: { type: "string", description: 'Column letter to sort by, e.g. "C"' }, ascending: { type: "boolean" }, has_header: { type: "boolean", description: "Keep the first row in place" } },
+        required: ["range", "column"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "freeze",
+      description: "Freeze header rows and/or columns of a sheet (0 to unfreeze).",
+      parameters: { type: "object", properties: { sheet: sheetProp, rows: { type: "integer" }, columns: { type: "integer" } }, additionalProperties: false }
+    },
+    {
+      name: "insert_or_delete",
+      description: "Insert or delete rows or columns.",
+      parameters: {
+        type: "object",
+        properties: {
+          sheet: sheetProp,
+          action: { type: "string", enum: ["insert", "delete"] },
+          dimension: { type: "string", enum: ["rows", "columns"] },
+          start: { type: "string", description: "First row number (1-based) or column letter" },
+          count: { type: "integer" }
+        },
+        required: ["action", "dimension", "start"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "resize_columns",
+      description: "Auto-fit column widths to their content, or set a width in pixels.",
+      parameters: {
+        type: "object",
+        properties: { sheet: sheetProp, from: { type: "string", description: "First column letter" }, to: { type: "string", description: "Last column letter" }, width: { type: "integer", description: "Pixels; omit to auto-fit" } },
+        required: ["from"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "merge_cells",
+      description: "Merge a range into one cell (useful for titles).",
+      parameters: { type: "object", properties: { range: rangeProp }, required: ["range"], additionalProperties: false }
+    },
+    {
+      name: "add_sheet",
+      description: "Add a new sheet (tab). Returns its sheetId.",
+      parameters: { type: "object", properties: { title: { type: "string" }, rows: { type: "integer" }, columns: { type: "integer" } }, required: ["title"], additionalProperties: false }
+    },
+    {
+      name: "rename_sheet",
+      description: "Rename a sheet (tab).",
+      parameters: { type: "object", properties: { sheet: { type: "string" }, new_title: { type: "string" } }, required: ["sheet", "new_title"], additionalProperties: false }
+    },
+    {
+      name: "delete_sheet",
+      description: "Delete a sheet (tab) and everything on it.",
+      parameters: { type: "object", properties: { sheet: { type: "string" } }, required: ["sheet"], additionalProperties: false }
+    },
+    {
+      name: "set_dropdown",
+      description: "Add a dropdown list (or checkboxes) to cells.",
+      parameters: {
+        type: "object",
+        properties: { range: rangeProp, values: { type: "array", items: { type: "string" } }, checkbox: { type: "boolean" } },
+        required: ["range"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "go_to_range",
+      description: "Show a sheet or range to the user by switching to that tab and selecting it.",
+      parameters: { type: "object", properties: { range: { type: "string", description: 'Sheet name or A1 range, e.g. "Dashboard!A1"' } }, required: ["range"], additionalProperties: false }
+    },
+    {
+      name: "find_spreadsheets",
+      description: "Find the user's other spreadsheet files in Google Drive by name. Returns ids and URLs you can pass as 'spreadsheet' to other tools.",
+      parameters: { type: "object", properties: { query: { type: "string", description: "Part of the file name" } }, required: ["query"], additionalProperties: false }
+    },
+    {
+      name: "run_script",
+      description: 'Run Google Apps Script code (V8 JavaScript) inside this spreadsheet. Use it for anything beyond reading and simple value writes: formatting, charts, pivot tables, filters, sorting, conditional formatting, validation, protection, new sheets, dashboards, bulk edits. The code is the body of a function; "return" a small JSON-friendly value to see results. Available: SpreadsheetApp, Sheets (advanced service), Utilities, console.log.',
+      parameters: {
+        type: "object",
+        properties: {
+          description: { type: "string", description: "One plain sentence telling the user what the script does" },
+          code: { type: "string", description: "Apps Script function body" }
+        },
+        required: ["description", "code"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "batch_update",
+      description: "Advanced: raw Google Sheets API batchUpdate requests. Use ONLY when none of the other tools can do the job. Covers e.g. pivot tables, protected ranges, banding. Requests must follow the Sheets API schema exactly. Also: formatting (repeatCell, updateBorders), number formats, conditional formatting (addConditionalFormatRule), sorting (sortRange), filters (setBasicFilter), charts (addChart), pivot tables (updateCells with pivotTable), adding/renaming/deleting/duplicating sheets, inserting/deleting rows and columns (insertDimension/deleteDimension), resizing (autoResizeDimensions), merging, freezing (updateSheetProperties), data validation, find/replace (findReplace), protected ranges. GridRange uses the numeric sheetId and zero-based, end-exclusive indexes. This cannot be undone automatically, so describe it clearly.",
+      parameters: {
+        type: "object",
+        properties: {
+          description: { type: "string", description: "Short human-readable summary of what these requests do" },
+          requests: { type: "array", items: { type: "object" }, description: "Array of Sheets API Request objects" }
+        },
+        required: ["description", "requests"],
+        additionalProperties: false
+      }
+    }
+  ];
+  var MUTATING = /* @__PURE__ */ new Set([
+    "run_script",
+    "write_range",
+    "append_rows",
+    "clear_range",
+    "batch_update",
+    "format_cells",
+    "add_chart",
+    "add_conditional_format",
+    "sort_range",
+    "freeze",
+    "insert_or_delete",
+    "resize_columns",
+    "merge_cells",
+    "add_sheet",
+    "rename_sheet",
+    "delete_sheet",
+    "set_dropdown"
+  ]);
+  var SCRIPT_REPLACES = /* @__PURE__ */ new Set([
+    "batch_update",
+    "format_cells",
+    "add_chart",
+    "add_conditional_format",
+    "sort_range",
+    "freeze",
+    "insert_or_delete",
+    "resize_columns",
+    "merge_cells",
+    "add_sheet",
+    "rename_sheet",
+    "delete_sheet",
+    "set_dropdown"
+  ]);
+  function toolDefsFor({ canNavigate = false, canRunScript = false } = {}) {
+    return TOOL_DEFS.filter((t) => {
+      if (t.name === "go_to_range") return canNavigate;
+      if (t.name === "run_script") return canRunScript;
+      return !(canRunScript && SCRIPT_REPLACES.has(t.name));
+    });
+  }
+  function isMutating(name) {
+    return MUTATING.has(name);
+  }
+  var countCells = (values) => Array.isArray(values) ? values.reduce((n, r) => n + (Array.isArray(r) ? r.length : 0), 0) : 0;
+  function describeToolCall({ name, input: input2 = {} }) {
+    switch (name) {
+      case "get_spreadsheet_info":
+        return "Look at the spreadsheet structure";
+      case "read_range":
+        return `Read ${input2.range}${input2.formulas ? " (formulas)" : ""}`;
+      case "write_range":
+        return `Write ${countCells(input2.values)} cells to ${input2.range}`;
+      case "append_rows":
+        return `Append ${input2.values?.length || 0} rows to ${input2.sheet}`;
+      case "clear_range":
+        return `Clear ${input2.range}`;
+      case "find_in_sheet":
+        return `Find "${input2.query}"${input2.sheet ? ` in ${input2.sheet}` : ""}`;
+      case "run_script":
+        return input2.description || "Run a script";
+      case "format_cells":
+        return `Format ${input2.range}`;
+      case "add_chart":
+        return `Add ${input2.type || ""} chart${input2.title ? ` "${input2.title}"` : ""}`.replace("  ", " ");
+      case "add_conditional_format":
+        return `Highlight ${input2.range} (${String(input2.rule || "").replace(/_/g, " ")})`;
+      case "sort_range":
+        return `Sort ${input2.range} by ${input2.column}`;
+      case "freeze":
+        return `Freeze ${input2.rows || 0} rows, ${input2.columns || 0} columns`;
+      case "insert_or_delete":
+        return `${input2.action === "delete" ? "Delete" : "Insert"} ${input2.count || 1} ${input2.dimension} at ${input2.start}`;
+      case "resize_columns":
+        return `Resize columns ${input2.from}${input2.to ? `:${input2.to}` : ""}`;
+      case "merge_cells":
+        return `Merge ${input2.range}`;
+      case "add_sheet":
+        return `Add sheet "${input2.title}"`;
+      case "rename_sheet":
+        return `Rename "${input2.sheet}" to "${input2.new_title}"`;
+      case "delete_sheet":
+        return `Delete sheet "${input2.sheet}"`;
+      case "set_dropdown":
+        return `${input2.checkbox ? "Add checkboxes to" : "Add dropdown to"} ${input2.range}`;
+      case "go_to_range":
+        return `Go to ${input2.range}`;
+      case "find_spreadsheets":
+        return `Search Drive for "${input2.query}"`;
+      case "batch_update":
+        return input2.description || `Apply ${input2.requests?.length || 0} sheet changes`;
+      default:
+        return name;
+    }
+  }
+  var result = (data, isError = false, undo) => ({ content: JSON.stringify(data), isError, ...undo ? { undo } : {} });
+  function spreadsheetIdFrom(input2) {
+    const parsed = parseSheetUrl(input2);
+    if (parsed) return parsed.spreadsheetId;
+    if (/^[a-zA-Z0-9_-]{10,}$/.test(input2)) return input2;
+    throw new Error(`"${input2}" is not a spreadsheet URL or ID. Use find_spreadsheets to look it up.`);
+  }
+  var NO_CONTEXT_TOOLS = /* @__PURE__ */ new Set(["find_spreadsheets"]);
+  function createToolExecutor({ sheets: sheets2, getContext, navigate, runScript }) {
+    const metaCache = /* @__PURE__ */ new Map();
+    async function meta(id, fresh = false) {
+      if (fresh || !metaCache.has(id)) metaCache.set(id, await sheets2.getMeta(id));
+      return metaCache.get(id);
+    }
+    async function sheetResolver(id, gid) {
+      const list = (await meta(id)).sheets?.map((x) => x.properties) || [];
+      return (name) => {
+        if (name == null) return (list.find((p) => p.sheetId === gid) || list[0])?.sheetId ?? 0;
+        const hit = list.find((p) => p.title === name) || list.find((p) => p.title.toLowerCase() === String(name).toLowerCase());
+        if (!hit) throw new Error(`No sheet named "${name}". Sheets: ${list.map((p) => p.title).join(", ")}`);
+        return hit.sheetId;
+      };
+    }
+    async function gridFor(id, ctx, a1) {
+      return toGridRange(a1, await sheetResolver(id, ctx.activeGid));
+    }
+    async function sheetIdFor(id, ctx, name) {
+      return (await sheetResolver(id, ctx.activeGid))(name ?? null);
+    }
+    async function update(id, requests) {
+      const res = await sheets2.batchUpdate(id, requests);
+      metaCache.delete(id);
+      return res;
+    }
+    async function activeSheetTitle(id, gid) {
+      const m = await meta(id);
+      const s = m.sheets?.find((x) => x.properties.sheetId === gid) || m.sheets?.[0];
+      return s?.properties.title || "Sheet1";
+    }
+    async function qualify(id, gid, range) {
+      if (sheetPrefix(range)) return range;
+      return `${quoteSheetName(await activeSheetTitle(id, gid))}!${range}`;
+    }
+    async function snapshot(id, range) {
+      const { startRow, startCol, endRow, endCol } = parseA1(range);
+      const before = await sheets2.getValues(id, range, "FORMULA");
+      return padGrid(before, endRow - startRow + 1, endCol - startCol + 1);
+    }
+    const handlers = {
+      async get_spreadsheet_info(id, ctx) {
+        const m = await meta(id, true);
+        const active = await activeSheetTitle(id, ctx.activeGid);
+        return {
+          title: m.properties?.title,
+          sheets: (m.sheets || []).map(({ properties: p }) => ({
+            title: p.title,
+            sheetId: p.sheetId,
+            index: p.index,
+            rows: p.gridProperties?.rowCount,
+            columns: p.gridProperties?.columnCount,
+            frozenRows: p.gridProperties?.frozenRowCount || 0,
+            frozenColumns: p.gridProperties?.frozenColumnCount || 0
+          })),
+          namedRanges: (m.namedRanges || []).map((n) => n.name),
+          activeSheet: active,
+          selection: ctx.selection ? `${quoteSheetName(active)}!${ctx.selection}` : null
+        };
+      },
+      async read_range(id, ctx, { range, formulas }) {
+        const r = await qualify(id, ctx.activeGid, range);
+        const values = await sheets2.getValues(id, r, formulas ? "FORMULA" : "FORMATTED_VALUE");
+        const width = Math.max(1, ...values.map((row) => row.length));
+        const maxRows = Math.min(MAX_READ_ROWS, Math.max(1, Math.floor(MAX_READ_CELLS / width)));
+        const truncated = values.length > maxRows;
+        return { range: r, values: truncated ? values.slice(0, maxRows) : values, ...truncated ? { truncated: true, totalRows: values.length } : {} };
+      },
+      async write_range(id, ctx, { range, values }) {
+        if (!Array.isArray(values) || !values.every(Array.isArray)) throw new Error("values must be a 2D array");
+        const target = rangeForValues(await qualify(id, ctx.activeGid, range), values);
+        const before = await snapshot(id, target);
+        const res = await sheets2.updateValues(id, target, values);
+        return {
+          data: { updatedRange: res.updatedRange || target, updatedCells: res.updatedCells },
+          undo: { label: `Restore ${target}`, run: () => sheets2.updateValues(id, target, before) }
+        };
+      },
+      async append_rows(id, ctx, { sheet, values }) {
+        const res = await sheets2.appendValues(id, sheet, values);
+        const updated = res.updates?.updatedRange;
+        return {
+          data: { updatedRange: updated, updatedRows: res.updates?.updatedRows },
+          undo: updated ? { label: `Remove appended rows ${updated}`, run: () => sheets2.clearValues(id, updated) } : void 0
+        };
+      },
+      async clear_range(id, ctx, { range }) {
+        const r = await qualify(id, ctx.activeGid, range);
+        let before = null;
+        try {
+          before = await snapshot(id, r);
+        } catch {
+        }
+        await sheets2.clearValues(id, r);
+        return { data: { clearedRange: r }, undo: before ? { label: `Restore ${r}`, run: () => sheets2.updateValues(id, r, before) } : void 0 };
+      },
+      async find_in_sheet(id, ctx, { query, sheet, match_case }) {
+        const title = sheet || await activeSheetTitle(id, ctx.activeGid);
+        const prefix = quoteSheetName(title);
+        const values = await sheets2.getValues(id, prefix, "FORMATTED_VALUE");
+        const needle = match_case ? query : query.toLowerCase();
+        const matches = [];
+        outer: for (let r = 0; r < values.length; r++) {
+          for (let c = 0; c < values[r].length; c++) {
+            const v = String(values[r][c] ?? "");
+            if ((match_case ? v : v.toLowerCase()).includes(needle)) {
+              matches.push({ cell: `${prefix}!${indexToCol(c)}${r + 1}`, value: v });
+              if (matches.length >= MAX_MATCHES) break outer;
+            }
+          }
+        }
+        return { matches, ...matches.length >= MAX_MATCHES ? { truncated: true } : {} };
+      },
+      async batch_update(id, _ctx, { requests }) {
+        if (!Array.isArray(requests) || !requests.length) throw new Error("requests must be a non-empty array");
+        const res = await update(id, requests);
+        return { replies: res.replies?.length ?? 0, ok: true };
+      },
+      async format_cells(id, ctx, input2) {
+        const { range, ...opts } = input2;
+        await update(id, formatCellsRequests(await gridFor(id, ctx, range), opts));
+        return { ok: true, formatted: range };
+      },
+      async add_chart(id, ctx, { data_range, type, title, anchor_cell }) {
+        const data = await gridFor(id, ctx, data_range);
+        const a = await gridFor(id, ctx, anchor_cell);
+        const anchor = { sheetId: a.sheetId, rowIndex: a.startRowIndex ?? 0, columnIndex: a.startColumnIndex ?? 0 };
+        const res = await update(id, [chartRequest({ data, type, title, anchor })]);
+        return { ok: true, chartId: res.replies?.[0]?.addChart?.chart?.chartId };
+      },
+      async add_conditional_format(id, ctx, input2) {
+        const { range, ...opts } = input2;
+        await update(id, [conditionalFormatRequest(await gridFor(id, ctx, range), range, opts)]);
+        return { ok: true };
+      },
+      async sort_range(id, ctx, { range, column, ascending = true, has_header = false }) {
+        await update(id, [sortRequest(await gridFor(id, ctx, range), { column, ascending, has_header })]);
+        return { ok: true };
+      },
+      async freeze(id, ctx, { sheet, rows = 0, columns = 0 }) {
+        await update(id, [freezeRequest(await sheetIdFor(id, ctx, sheet), { rows, columns })]);
+        return { ok: true };
+      },
+      async insert_or_delete(id, ctx, { sheet, ...opts }) {
+        await update(id, [dimensionRequest(
+          await sheetIdFor(id, ctx, sheet),
+          /** @type {any} */
+          opts
+        )]);
+        return { ok: true };
+      },
+      async resize_columns(id, ctx, { sheet, ...opts }) {
+        await update(id, [resizeColumnsRequest(
+          await sheetIdFor(id, ctx, sheet),
+          /** @type {any} */
+          opts
+        )]);
+        return { ok: true };
+      },
+      async merge_cells(id, ctx, { range }) {
+        await update(id, [mergeRequest(await gridFor(id, ctx, range))]);
+        return { ok: true };
+      },
+      async add_sheet(id, _ctx, opts) {
+        const res = await update(id, [addSheetRequest(opts)]);
+        const p = res.replies?.[0]?.addSheet?.properties || {};
+        return { ok: true, sheetId: p.sheetId, title: p.title ?? opts.title };
+      },
+      async rename_sheet(id, ctx, { sheet, new_title }) {
+        const sheetId = await sheetIdFor(id, ctx, sheet);
+        await update(id, [{ updateSheetProperties: { properties: { sheetId, title: new_title }, fields: "title" } }]);
+        return { ok: true };
+      },
+      async delete_sheet(id, ctx, { sheet }) {
+        await update(id, [{ deleteSheet: { sheetId: await sheetIdFor(id, ctx, sheet) } }]);
+        return { ok: true };
+      },
+      async set_dropdown(id, ctx, { range, ...opts }) {
+        await update(id, [dropdownRequest(
+          await gridFor(id, ctx, range),
+          /** @type {any} */
+          opts
+        )]);
+        return { ok: true };
+      },
+      async run_script(id, _ctx, { code }) {
+        if (!runScript) throw new Error("Scripts are not available here.");
+        const r = await runScript(code);
+        metaCache.delete(id);
+        if (!r.ok) {
+          throw Object.assign(new Error(r.error || "The script failed."), { logs: r.logs });
+        }
+        return r;
+      },
+      async go_to_range(_id, _ctx, { range }) {
+        if (!navigate) throw new Error("Navigation is not available here.");
+        const p = parseRangeLoose(range);
+        const local = range.includes("!") ? range.slice(range.lastIndexOf("!") + 1) : p.sheet ? null : range;
+        await navigate(p.sheet, local || null);
+        return { ok: true };
+      },
+      async find_spreadsheets(_id, _ctx, { query }) {
+        const files = await sheets2.searchSpreadsheets(query);
+        return {
+          spreadsheets: files.map((f) => ({ id: f.id, name: f.name, modified: f.modifiedTime, url: `https://docs.google.com/spreadsheets/d/${f.id}/edit` }))
+        };
+      }
+    };
+    return {
+      /** @param {string} name @param {any} input */
+      async execute(name, input2 = {}) {
+        const handler = handlers[name];
+        if (!handler) return result({ error: `Unknown tool: ${name}` }, true);
+        try {
+          let ctx = await getContext();
+          let id = ctx?.spreadsheetId;
+          if (input2.spreadsheet) {
+            const other = spreadsheetIdFrom(String(input2.spreadsheet));
+            if (other !== id) ctx = { spreadsheetId: other, activeGid: null, selection: null };
+            id = other;
+          }
+          if (!id && !NO_CONTEXT_TOOLS.has(name)) return result({ error: "No Google Sheet is open in the active tab. Open a spreadsheet and try again." }, true);
+          const args = { ...input2 };
+          delete args.spreadsheet;
+          const out = await handler(id, ctx, args);
+          if (out && typeof out === "object" && "data" in out) return result(out.data, false, out.undo);
+          return result(out);
+        } catch (e) {
+          let msg = e?.message || String(e);
+          if (/Invalid JSON payload|Unknown name|Cannot find field|Invalid value at/i.test(msg)) {
+            msg += " Use the dedicated tools (format_cells, add_chart, add_conditional_format, sort_range, freeze, insert_or_delete, add_sheet, set_dropdown) instead of raw requests.";
+          }
+          return result({ error: msg, ...e?.logs?.length ? { logs: e.logs } : {} }, true);
+        }
+      }
+    };
+  }
+
+  // extension/lib/fallback.js
+  function shouldSwitch(e) {
+    if (e instanceof LlmApiError) return e.quotaExhausted || e.modelUnavailable || e.status === 401 || e.status === 403 || e.status === 408 || e.status >= 500;
+    return e instanceof TypeError;
+  }
+  function createFallbackLlm({ chain, makeClient, onSwitch = () => {
+  } }) {
+    if (!chain.length) throw new Error("No provider is set up. Add an API key in Settings.");
+    let index = 0;
+    const clients = /* @__PURE__ */ new Map();
+    const client = (i) => {
+      if (!clients.has(i)) clients.set(i, makeClient(chain[i]));
+      return clients.get(i);
+    };
+    const label = (cfg) => ({ providerId: cfg.providerId, model: cfg.model });
+    return {
+      current: () => label(chain[index]),
+      async complete(opts) {
+        for (; ; ) {
+          try {
+            const res = await client(index).complete(opts);
+            return { ...res, ...label(chain[index]) };
+          } catch (e) {
+            if (!shouldSwitch(e) || index + 1 >= chain.length) throw e;
+            onSwitch(label(chain[index]), label(chain[index + 1]), e);
+            index += 1;
+          }
+        }
+      }
+    };
+  }
+  function buildFallbackChain(settings, autoSwitch) {
+    const cfgFor = (id) => {
+      const p = PROVIDERS[id];
+      const c = settings.providers[id] || {};
+      return { providerId: id, apiKey: c.apiKey || "", model: c.model || p.defaultModel, baseUrl: c.baseUrl || "" };
+    };
+    const chain = [cfgFor(settings.providerId)];
+    if (!autoSwitch) return chain;
+    for (const id of Object.keys(PROVIDERS)) {
+      if (id === settings.providerId || id === "perplexity") continue;
+      const c = settings.providers[id];
+      if (c?.apiKey && (id !== "custom" || c.baseUrl)) chain.push(cfgFor(id));
+    }
+    return chain;
+  }
+
+  // extension/lib/workbook.js
+  var MAX_CHARS = 6e3;
+  var MAX_COLS = 26;
+  var CELL = 40;
+  var clip = (v) => {
+    const s = String(v ?? "").replace(/\s+/g, " ").trim();
+    return s.length > CELL ? `${s.slice(0, CELL)}\u2026` : s;
+  };
+  function formatWorkbook(wb) {
+    const lines = [
+      `Spreadsheet "${wb.title}" has ${wb.sheets.length} sheets.` + (wb.activeSheet ? ` Active sheet: "${wb.activeSheet}".` : "") + (wb.selection ? ` Selected: ${wb.selection}.` : "")
+    ];
+    let used = lines[0].length;
+    for (let i = 0; i < wb.sheets.length; i++) {
+      const s = wb.sheets[i];
+      const block = [];
+      if (!s.rows || !s.cols) block.push(`- "${s.name}" (sheetId ${s.sheetId}): empty`);
+      else {
+        const cols = (s.header || []).slice(0, MAX_COLS).map((h, c) => `${indexToCol(c)}=${clip(h) || "(blank)"}`);
+        block.push(`- "${s.name}" (sheetId ${s.sheetId}): ${s.rows} rows x ${s.cols} columns. Columns: ${cols.join(", ")}${s.cols > MAX_COLS ? ", \u2026" : ""}`);
+        (s.sample || []).forEach((row, r) => block.push(`  row ${r + 2}: ${row.slice(0, MAX_COLS).map(clip).join(" | ")}`));
+      }
+      const text = block.join("\n");
+      if (used + text.length + 1 > MAX_CHARS - 60) {
+        lines.push(`(${wb.sheets.length - i} more sheets not shown; use get_spreadsheet_info to list them)`);
+        break;
+      }
+      lines.push(text);
+      used += text.length + 1;
+    }
+    return lines.join("\n");
+  }
+  function workbookSignature(wb) {
+    return JSON.stringify([wb.title, wb.sheets.map((s) => [s.name, s.rows, s.cols, (s.header || []).join("")])]);
+  }
+
+  // extension/lib/models.js
+  var NON_CHAT = /embed|tts|whisper|transcri|audio|speech|image|imagen|veo|dall-e|guard|moderation|live|realtime|rerank|retriev|aqa|safety|parse|ocr/i;
+  function isChatModel(id) {
+    return !NON_CHAT.test(id);
+  }
+  var PREFERENCES = {
+    anthropic: [/opus/, /sonnet/, /haiku/],
+    gemini: [/^gemini-flash-latest$/, /^gemini-[\d.]+-flash$/, /^gemini-[\d.]+-flash(?!-lite)/, /^gemini-[\d.]+-pro/, /flash/],
+    openai: [/^gpt-5(\.\d+)?$/, /^gpt-5(\.\d+)?-mini$/, /^gpt-5/, /^gpt-4\.1$/, /^gpt-4o$/],
+    xai: [/^grok-4(\.\d+)?$/, /^grok-4/, /^grok/],
+    groq: [/gpt-oss-120b/, /llama-4-maverick/, /kimi-k2/, /qwen3/, /llama-4/, /70b/, /gpt-oss/],
+    nvidia: [/nemotron-ultra/, /nemotron-super/, /llama-4-maverick/, /llama-3\.3-70b-instruct/, /70b-instruct/, /instruct/],
+    openrouter: [/^openrouter\/auto$/],
+    perplexity: [/^sonar-pro$/, /^sonar/]
+  };
+  var UNSTABLE = /preview|exp|beta|latest-?\d|\d{4}-\d{2}-\d{2}/i;
+  var versionOf = (id) => (id.match(/\d+/g) || []).map(Number);
+  function compareNewestFirst(a, b) {
+    const ua = UNSTABLE.test(a) ? 1 : 0;
+    const ub = UNSTABLE.test(b) ? 1 : 0;
+    if (ua !== ub) return ua - ub;
+    const va = versionOf(a);
+    const vb = versionOf(b);
+    for (let i = 0; i < Math.max(va.length, vb.length); i++) {
+      const d = (vb[i] ?? -1) - (va[i] ?? -1);
+      if (d) return d;
+    }
+    return a.localeCompare(b);
+  }
+  function rankModels(providerId, ids) {
+    const chat2 = [...new Set(ids)].filter(isChatModel);
+    const out = [];
+    for (const re of PREFERENCES[providerId] || []) {
+      for (const id of chat2.filter((m) => re.test(m) && !out.includes(m)).sort(compareNewestFirst)) out.push(id);
+    }
+    for (const id of chat2.filter((m) => !out.includes(m)).sort(compareNewestFirst)) out.push(id);
+    return out;
+  }
+  function pickDefaultModel(providerId, ids, current) {
+    if (current && ids.includes(current)) return current;
+    return rankModels(providerId, ids)[0] ?? null;
+  }
+
+  // extension/lib/prompt.js
+  var BASE = `You are an AI assistant inside a side panel next to a Google Sheets spreadsheet. The user types or speaks requests, and you carry them out directly in the spreadsheet using your tools.
+
+How to work:
+- Act, don't just explain. If the user asks for a change, make it with the tools. Ask one short question only when a request is ambiguous in a way that matters.
+- Each user message may end with [Context: ...] (active sheet and selected range) and [Workbook] (every sheet with its size, column headers and sample rows). Use them: you usually don't need get_spreadsheet_info or exploratory reads. "This", "here", "the selection" refer to the context.
+- Read only what you need, and request several independent reads in the same turn (they run in parallel).
+{{TOOLS}}
+- Other sheets and files: tools accept ranges on any sheet ("Sheet2!A1:C9"). To work in another spreadsheet file, find it with find_spreadsheets and pass its URL as "spreadsheet". Use go_to_range to show the user a result.
+- Destructive or large changes (deleting sheets, rows or columns, clearing data, overwriting many cells): say what you are about to do in one sentence first.
+- If a tool returns an error, fix the input and retry once. Don't repeat the same failing call.
+
+Replies: keep them short. After making changes, summarize what changed and where (sheet and range) in one to three sentences. Use markdown tables only when showing data the user asked to see. Never invent data that isn't in the sheet unless the user asks you to generate it.`;
+  var DEDICATED_TOOLS = `- Values and formulas: write_range (formulas start with "="; prefer formulas so the sheet stays live). New rows: append_rows.
+- Formatting, charts and structure: use the dedicated tools (format_cells, add_chart, add_conditional_format, sort_range, freeze, insert_or_delete, resize_columns, merge_cells, add_sheet, rename_sheet, delete_sheet, set_dropdown). Use batch_update only for things none of them can do.
+- Dashboards: add a "Dashboard" sheet, write a title and KPI cells using formulas that reference the data sheets (SUM, AVERAGE, COUNTIFS, SUMIFS, MAX), build small summary tables with formulas, add charts from those tables, then format (bold title, number formats, column widths) and go_to_range the dashboard.`;
+  var SCRIPT_TOOLS = `- Small value or formula edits: write_range (formulas start with "="; prefer formulas so the sheet stays live). New rows: append_rows.
+- Everything else (formatting, charts, pivot tables, filters, sorting, conditional formatting, data validation, protection, new or renamed sheets, dashboards, bulk edits): write Google Apps Script and call run_script. One well-written script per task is best, since every call is a round-trip.
+- Writing scripts: the code is the body of a function. Start with const ss = SpreadsheetApp.getActiveSpreadsheet(). Read and write whole ranges at once (getValues/setValues, setFormulas, setNumberFormat, setBackground), never cell by cell in loops. Charts: sheet.newChart().asColumnChart().addRange(range).setPosition(row, col, 0, 0).build(), then sheet.insertChart(chart). Check that sheets exist before creating them (ss.getSheetByName). Return a short summary object, e.g. return { created: 'Dashboard', charts: 2 }.
+- Only SpreadsheetApp, Sheets (advanced service), Utilities and console are available. Network, Drive, email and script settings are blocked.
+- Errors come back as "Line N (code): message". Fix that line and run again. If the same approach fails twice, use a different method (for example the Sheets advanced service instead of SpreadsheetApp).
+- Verify before you say it's done. Every script that changes something must end by reading back what it changed and returning that as evidence, e.g. return { dropdownCells: range.getDataValidations().flat().filter(Boolean).length, rules: sheet.getConditionalFormatRules().length, charts: sheet.getCharts().length, sample: sheet.getRange('A1:D3').getDisplayValues() }. If the evidence shows something missing or wrong, fix it with another script. Only tell the user it's done when the evidence confirms it, and mention what you checked.
+- Dashboards: one script that adds a "Dashboard" sheet, writes a title and KPI cells with formulas that reference the data sheets (SUM, AVERAGE, COUNTIFS, SUMIFS), builds small summary tables with formulas, adds charts from them and formats everything; then go_to_range the dashboard.
+
+Apps Script reference (SpreadsheetApp; rows and columns are 1-based):
+- Ranges: sheet.getRange('A1:C10') or getRange(row, col, numRows, numCols); sheet.getLastRow(), getLastColumn(); getValues/setValues (2D arrays sized exactly to the range), setFormula/setFormulas, getDisplayValues.
+- Sheets: ss.getSheetByName(name) || ss.insertSheet(name); sheet.setName(n); ss.deleteSheet(sheet); ss.setActiveSheet(sheet); sheet.clear().
+- Formatting: setFontWeight('bold'), setFontSize(12), setFontColor('#1f1f1f'), setBackground('#efefef'), setNumberFormat('#,##0.00' | '0.0%' | '$#,##0' | 'yyyy-mm-dd'), setHorizontalAlignment('center'), setWrap(true), setBorder(true, true, true, true, true, true), merge(); sheet.setFrozenRows(1), sheet.autoResizeColumns(1, n), sheet.setColumnWidth(col, px); range.applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY).
+- Dropdowns: range.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Open', 'Done'], true).setAllowInvalid(false).build()); list from cells: requireValueInRange(listSheet.getRange('A2:A20'), true); numbers: requireNumberBetween(0, 100); dates: requireDate(); checkboxes: range.insertCheckboxes(); remove: range.clearDataValidations(). Apply to the data rows only (not the header), sized to the data, e.g. sheet.getRange(2, col, sheet.getLastRow() - 1, 1).
+- Coloured dropdowns: scripts cannot set the per-option colours of Google's chip-style dropdowns (no API exposes them). When the user wants coloured options (statuses, priorities), add the dropdown and then one conditional format rule per option on the same range: newConditionalFormatRule().whenTextEqualTo('Done').setBackground('#d9ead3').setFontColor('#274e13').setRanges([range]).build(). Use soft backgrounds with darker matching text (green #d9ead3/#274e13, yellow #fff2cc/#7f6000, red #f4cccc/#990000, blue #cfe2f3/#1c4587, grey #efefef/#434343). Tell the user these are coloured cells, not pill chips. If the user points to a cell that already has a styled chip dropdown, copy it instead, which keeps its look: source.copyTo(target, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false).
+- Conditional formatting (append, don't replace existing rules): const rules = sheet.getConditionalFormatRules(); rules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(100).setBackground('#d9ead3').setRanges([range]).build()); sheet.setConditionalFormatRules(rules). Other conditions: whenNumberLessThan, whenNumberBetween(a, b), whenTextContains('x'), whenTextEqualTo('x'), whenCellEmpty(), whenFormulaSatisfied('=COUNTIF($B$2:$B$100,B2)>1') for duplicates. Color scale: newConditionalFormatRule().setGradientMinpoint('#ffffff').setGradientMaxpoint('#57bb8a').setRanges([range]).build().
+- Charts: sheet.insertChart(sheet.newChart().asColumnChart().addRange(dataRange).setOption('title', 'Sales').setPosition(row, col, 0, 0).build()); other types: asBarChart, asLineChart, asPieChart, asAreaChart, asScatterChart, asComboChart. dataRange includes the header row; first column = labels.
+- Sorting and filters: range.sort({ column: 3, ascending: false }) (exclude the header row); range.createFilter(); sheet.getFilter() && sheet.getFilter().remove().
+- Pivot tables: const pivot = target.getRange('A1').createPivotTable(sourceRange); pivot.addRowGroup(sourceColumnNumber); pivot.addPivotValue(sourceColumnNumber, SpreadsheetApp.PivotTableSummarizeFunction.SUM).
+- Rows and columns: sheet.insertRowsAfter(row, n), deleteRows(row, n), insertColumnsAfter(col, n), deleteColumns(col, n), hideColumns(col, n).
+- Protection and names: range.protect().setDescription('Totals').setWarningOnly(true); ss.setNamedRange('Totals', range).`;
+  function buildSystemPrompt({ canRunScript = false } = {}) {
+    return BASE.replace("{{TOOLS}}", canRunScript ? SCRIPT_TOOLS : DEDICATED_TOOLS);
+  }
+  var SYSTEM_PROMPT = buildSystemPrompt();
+
+  // extension/lib/markdown.js
+  var escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  function inline(s) {
+    const codes = [];
+    let out = escapeHtml(s).replace(/`([^`]+)`/g, (_, c) => {
+      codes.push(c);
+      return `\uE000${codes.length - 1}\uE001`;
+    });
+    out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^\s)&]+(?:&amp;[^\s)&]+)*)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    return out.replace(/\uE000(\d+)\uE001/g, (_, i) => `<code>${codes[Number(i)]}</code>`);
+  }
+  var isTableSep = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+  var cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  function renderMarkdown(text) {
+    const lines = (text || "").replace(/\r\n/g, "\n").split("\n");
+    const html = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^```/.test(line)) {
+        const buf = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+        i++;
+        html.push(`<pre><code>${escapeHtml(buf.join("\n"))}</code></pre>`);
+        continue;
+      }
+      const h = line.match(/^(#{1,3})\s+(.*)$/);
+      if (h) {
+        html.push(`<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`);
+        i++;
+        continue;
+      }
+      if (line.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+        const head = cells(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].includes("|")) rows.push(cells(lines[i++]));
+        html.push(
+          `<table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>` + rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("") + "</tbody></table>"
+        );
+        continue;
+      }
+      const listRe = /^\s*([-*]|\d+\.)\s+(.*)$/;
+      const lm = line.match(listRe);
+      if (lm) {
+        const ordered = /\d/.test(lm[1]);
+        const items = [];
+        while (i < lines.length) {
+          const m = lines[i].match(listRe);
+          if (!m || /\d/.test(m[1]) !== ordered) break;
+          items.push(`<li>${inline(m[2])}</li>`);
+          i++;
+        }
+        html.push(ordered ? `<ol>${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`);
+        continue;
+      }
+      if (!line.trim()) {
+        i++;
+        continue;
+      }
+      const para = [];
+      while (i < lines.length && lines[i].trim() && !/^```|^#{1,3}\s/.test(lines[i]) && !listRe.test(lines[i])) para.push(lines[i++]);
+      html.push(`<p>${para.map(inline).join("<br>")}</p>`);
+    }
+    return html.join("");
+  }
+
+  // extension/lib/usage.js
+  var KEEP_DAYS = 31;
+  function dayKey(d) {
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function emptyUsageState() {
+    return { days: {}, rateLimits: {}, quotaErrors: {} };
+  }
+  function recordUsage(state2, { providerId, model, inputTokens, outputTokens, rateLimits, at }) {
+    const key = dayKey(at);
+    const days = structuredClone(state2.days);
+    const day = days[key] || (days[key] = {});
+    const p = day[providerId] || (day[providerId] = { requests: 0, inputTokens: 0, outputTokens: 0, models: {} });
+    p.requests += 1;
+    p.inputTokens += inputTokens || 0;
+    p.outputTokens += outputTokens || 0;
+    p.models[model] = (p.models[model] || 0) + 1;
+    const keys = Object.keys(days).sort();
+    for (const k of keys.slice(0, Math.max(0, keys.length - KEEP_DAYS))) delete days[k];
+    const next = { ...state2, days, rateLimits: { ...state2.rateLimits } };
+    if (rateLimits) next.rateLimits[providerId] = { ...rateLimits, at: at.toISOString() };
+    return next;
+  }
+  function recordQuotaError(state2, providerId, message, at) {
+    return { ...state2, quotaErrors: { ...state2.quotaErrors, [providerId]: { message, at: at.toISOString() } } };
+  }
+  var pct = (used, limit) => limit ? Math.min(100, Math.round(used / limit * 100)) : null;
+  function summarizeUsage(state2, providerId, now, limits = {}) {
+    const t = state2.days[dayKey(now)]?.[providerId];
+    const today = {
+      requests: t?.requests || 0,
+      inputTokens: t?.inputTokens || 0,
+      outputTokens: t?.outputTokens || 0,
+      totalTokens: (t?.inputTokens || 0) + (t?.outputTokens || 0)
+    };
+    const cutoff = new Date(now);
+    cutoff.setDate(cutoff.getDate() - 29);
+    const cutoffKey = dayKey(cutoff);
+    const last30Days = { requests: 0, totalTokens: 0 };
+    for (const [k, day] of Object.entries(state2.days)) {
+      const p = day[providerId];
+      if (!p || k < cutoffKey) continue;
+      last30Days.requests += p.requests;
+      last30Days.totalTokens += p.inputTokens + p.outputTokens;
+    }
+    return {
+      today,
+      last30Days,
+      limits,
+      percentRequests: pct(today.requests, limits.requestsPerDay),
+      percentTokens: pct(today.totalTokens, limits.tokensPerDay),
+      remainingRequests: limits.requestsPerDay ? Math.max(0, limits.requestsPerDay - today.requests) : null,
+      remainingTokens: limits.tokensPerDay ? Math.max(0, limits.tokensPerDay - today.totalTokens) : null,
+      rateLimits: state2.rateLimits[providerId] || null,
+      lastQuotaError: state2.quotaErrors?.[providerId] || null
+    };
+  }
+
+  // extension/lib/compact.js
+  var TOOL_RESULT_CHARS = 1500;
+  function messageChars(m) {
+    if (m.role === "user") return (m.content || "").length;
+    if (m.role === "tool") return m.results.reduce((n, r) => n + (r.content || "").length, 0);
+    return (m.text || "").length + JSON.stringify(m.toolCalls || []).length;
+  }
+  function estimateTokens(history) {
+    return Math.ceil(history.reduce((n, m) => n + messageChars(m), 0) / 4);
+  }
+  function contextUsage({ lastInputTokens, history, contextWindow }) {
+    const used = lastInputTokens ?? estimateTokens(history);
+    return { used, window: contextWindow, ratio: contextWindow ? used / contextWindow : 0 };
+  }
+  function shouldAutoCompact(ratio, threshold = 0.8) {
+    return ratio >= threshold;
+  }
+  var clip2 = (s, n) => s.length > n ? `${s.slice(0, n)} \u2026[truncated]` : s;
+  function transcript(history) {
+    return history.map((m) => {
+      if (m.role === "user") return `USER: ${m.content}`;
+      if (m.role === "tool") return m.results.map((r) => `TOOL RESULT ${r.name}${r.isError ? " (error)" : ""}: ${clip2(r.content || "", TOOL_RESULT_CHARS)}`).join("\n");
+      const calls = (m.toolCalls || []).map((c) => `TOOL CALL ${c.name} ${clip2(JSON.stringify(c.input), TOOL_RESULT_CHARS)}`);
+      return [m.text ? `ASSISTANT: ${m.text}` : "", ...calls].filter(Boolean).join("\n");
+    }).join("\n\n");
+  }
+  var COMPACTION_SYSTEM = "You summarize conversations between a user and a Google Sheets assistant so the conversation can continue with less context. Keep: the user goals and preferences, spreadsheet/sheet names, important ranges, column meanings, changes already made (with ranges), open tasks, and any decisions. Drop raw cell dumps. Write concise bullet points.";
+  function buildCompactionRequest(history) {
+    return {
+      system: COMPACTION_SYSTEM,
+      history: [{ role: "user", content: `Summarize this conversation:
+
+${transcript(history)}` }]
+    };
+  }
+  function applyCompaction(summary) {
+    return [
+      { role: "user", content: `[Summary of our earlier conversation]
+${summary}` },
+      { role: "assistant", text: "Got it. I have the context from our earlier conversation and will continue from here.", toolCalls: [] }
+    ];
+  }
+
+  // extension/lib/store.js
+  var DEFAULT_SETTINGS = {
+    providerId: "anthropic",
+    /** Per-provider: { apiKey, model, baseUrl, contextWindow, requestsPerDay, tokensPerDay } */
+    providers: {},
+    permissionMode: "ask",
+    autoSwitch: true,
+    autoCompact: true,
+    voiceLang: "en-US",
+    voiceAutoSend: true,
+    readAloud: false,
+    shortcuts: "clean: Clean up the selected range: trim spaces, fix capitalization, and make date and number formats consistent.\ndupes: Highlight duplicate values in the selected range with a light red background.\nsummary: Summarize what this sheet contains and point out anything unusual in the data.\nchart: Create the most suitable chart for the selected data next to it."
+  };
+  function createStore(area) {
+    return {
+      async getSettings() {
+        const { settings } = await area.get("settings");
+        return { ...DEFAULT_SETTINGS, ...settings || {}, providers: { ...settings?.providers || {} } };
+      },
+      saveSettings: (settings) => area.set({ settings }),
+      async getUsage() {
+        const { usage } = await area.get("usage");
+        return usage || emptyUsageState();
+      },
+      saveUsage: (usage) => area.set({ usage }),
+      async getConversations() {
+        const { conversations } = await area.get("conversations");
+        return conversations || [];
+      },
+      saveConversations: (conversations) => area.set({ conversations }),
+      async getActiveConvo() {
+        const { activeConvo } = await area.get("activeConvo");
+        return activeConvo || null;
+      },
+      saveActiveConvo: (activeConvo) => area.set({ activeConvo })
+    };
+  }
+  function upsertConversation(list, convo, max = 30) {
+    return [convo, ...list.filter((c) => c.id !== convo.id)].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, max);
+  }
+  function conversationTitle(history) {
+    const first = history.find((m) => m.role === "user" && !m.content.startsWith("[Summary"));
+    if (!first) return "New chat";
+    const text = first.content.split("\n\n[Context:")[0].trim().replace(/\s+/g, " ");
+    if (text.length <= 45) return text;
+    return `${text.slice(0, 45).replace(/\s+\S*$/, "")}\u2026`;
+  }
+
+  // extension/lib/commands.js
+  var BUILTIN_COMMANDS = [
+    { name: "compact", description: "Summarize the conversation to free up context" },
+    { name: "clear", description: "Start a new chat" },
+    { name: "undo", description: "Undo the last change the assistant made" },
+    { name: "usage", description: "Show usage and remaining limits" },
+    { name: "check", description: "Test every kind of change the panel can make in this spreadsheet" },
+    { name: "model", description: "Switch model, e.g. /model claude-haiku-5-5" },
+    { name: "settings", description: "Open settings" },
+    { name: "help", description: "List commands and shortcuts" }
+  ];
+  var BUILTIN_NAMES = new Set(BUILTIN_COMMANDS.map((c) => c.name));
+  function parseShortcuts(text) {
+    const out = {};
+    for (const line of (text || "").split("\n")) {
+      const m = line.match(/^\s*([a-z0-9_-]+)\s*:\s*(.+)$/i);
+      if (m) out[m[1].toLowerCase()] = m[2].trim();
+    }
+    return out;
+  }
+  function parseCommand(text, shortcuts) {
+    const m = text.trim().match(/^\/([a-z0-9_-]+)(?:\s+([\s\S]*))?$/i);
+    if (!m) return { type: "prompt", text };
+    const name = m[1].toLowerCase();
+    const arg = (m[2] || "").trim();
+    if (BUILTIN_NAMES.has(name)) return { type: "builtin", name, arg };
+    if (shortcuts[name]) return { type: "prompt", text: arg ? `${shortcuts[name]}
+
+${arg}` : shortcuts[name] };
+    return { type: "unknown", name };
+  }
+  function suggestCommands(text, shortcuts) {
+    const m = text.match(/^\/([a-z0-9_-]*)$/i);
+    if (!m) return [];
+    const p = m[1].toLowerCase();
+    return [
+      ...BUILTIN_COMMANDS.filter((c) => c.name.startsWith(p)),
+      ...Object.entries(shortcuts).filter(([n]) => n.startsWith(p) && !BUILTIN_NAMES.has(n)).map(([name, prompt]) => ({ name, description: prompt, shortcut: true }))
+    ];
+  }
+
+  // extension/ui/app.js
+  var $ = (id) => document.getElementById(id);
+  var platform;
+  var store;
+  var state = {
+    settings: null,
+    usage: null,
+    convo: newConvo(),
+    running: false,
+    abort: null,
+    alwaysAllow: false,
+    undoStack: [],
+    lastPrompt: null,
+    workbookSig: null,
+    modelCache: {}
+  };
+  function newConvo() {
+    return { id: crypto.randomUUID(), history: [], lastInputTokens: null, spreadsheetTitle: "", updatedAt: Date.now() };
+  }
+  var providerCfg = (s = state.settings) => {
+    const p = getProvider(s.providerId);
+    const c = s.providers[s.providerId] || {};
+    return {
+      providerId: p.id,
+      provider: p,
+      apiKey: c.apiKey || "",
+      model: c.model || p.defaultModel,
+      baseUrl: c.baseUrl || "",
+      contextWindow: Number(c.contextWindow) || p.contextWindow,
+      limits: { requestsPerDay: Number(c.requestsPerDay) || void 0, tokensPerDay: Number(c.tokensPerDay) || void 0 }
+    };
+  };
+  var isConfigured = () => {
+    const c = providerCfg();
+    return (c.provider.requiresKey === false || !!c.apiKey) && !!c.model && (c.providerId !== "custom" || !!c.baseUrl);
+  };
+  var PROVIDER_TIMEOUT_MS = 9e4;
+  function providerClient(providerId = state.settings.providerId) {
+    const p = getProvider(providerId);
+    const c = state.settings.providers[providerId] || {};
+    return createLlmClient({ providerId, apiKey: c.apiKey || "", model: c.model || p.defaultModel, baseUrl: c.baseUrl || "", fetch: platform.llmFetch });
+  }
+  async function liveModels(providerId, { refresh = false } = {}) {
+    if (!refresh && state.modelCache[providerId]) return state.modelCache[providerId];
+    const ranked = rankModels(providerId, await providerClient(providerId).listModels());
+    state.modelCache[providerId] = ranked;
+    return ranked;
+  }
+  function makeLlm() {
+    const chain = buildFallbackChain(state.settings, state.settings.autoSwitch !== false);
+    return createFallbackLlm({
+      chain,
+      makeClient: (cfg) => createLlmClient({ ...cfg, fetch: platform.llmFetch, timeoutMs: PROVIDER_TIMEOUT_MS }),
+      onSwitch: (from, to, err) => {
+        const name = (id) => getProvider(id).name;
+        const why = err?.quotaExhausted ? "hit its limit" : err?.modelUnavailable ? "does not offer that model" : err?.status === 408 ? "took too long" : "is unavailable";
+        addNotice(`${name(from.providerId)} ${why}. Continuing with ${name(to.providerId)} (${to.model}).`);
+        state.settings.providerId = to.providerId;
+        store.saveSettings(state.settings);
+        updateStatus();
+      }
+    });
+  }
+  var chat = $("chat");
+  var scrollDown = () => chat.scrollTop = chat.scrollHeight;
+  var hideEmpty = () => $("empty")?.classList.add("hidden");
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function addUser(text) {
+    hideEmpty();
+    chat.append(el("div", "msg-user", text.split("\n\n[Context:")[0]));
+    scrollDown();
+  }
+  function addAssistant(text) {
+    if (!text?.trim()) return;
+    hideEmpty();
+    const d = el("div", "msg-ai");
+    d.innerHTML = renderMarkdown(text);
+    chat.append(d);
+    scrollDown();
+  }
+  function addNotice(text, kind = "") {
+    hideEmpty();
+    const d = el("div", `notice ${kind}`, text);
+    chat.append(d);
+    scrollDown();
+    return d;
+  }
+  function addDivider(text) {
+    chat.append(el("div", "divider", text));
+    scrollDown();
+  }
+  var stepsBox = null;
+  function stepRow(call2, status = "running") {
+    if (!stepsBox) {
+      stepsBox = el("div", "steps");
+      chat.append(stepsBox);
+    }
+    const row = el("div", `step ${status}`);
+    row.append(el("span", "icon"), el("span", "label", describeToolCall(call2)));
+    stepsBox.append(row);
+    if (call2.name === "run_script" && call2.input?.code) stepsBox.append(codeDetails(call2.input.code));
+    scrollDown();
+    return row;
+  }
+  function stepDetails(summary, text) {
+    const d = el("details", "code");
+    d.append(el("summary", "", summary));
+    const pre = el("pre");
+    pre.append(el("code", "", text));
+    d.append(pre);
+    return d;
+  }
+  function finishStep(row, result2, call2) {
+    row.classList.remove("running");
+    row.classList.add(result2.isError ? "error" : "done");
+    let data = null;
+    try {
+      data = JSON.parse(result2.content);
+    } catch {
+    }
+    if (result2.isError) {
+      row.querySelector(".label").textContent += " (retrying)";
+      const lines = [data?.error || result2.content, ...data?.logs?.length ? ["", "Log:", ...data.logs] : []];
+      row.after(stepDetails("Error details", lines.join("\n")));
+    } else if (call2?.name === "run_script" && data && data.result != null) {
+      const text = JSON.stringify(data.result, null, 2);
+      row.after(stepDetails("Result", text.length > 3e3 ? `${text.slice(0, 3e3)}
+\u2026` : text));
+    }
+    if (result2.undo) {
+      const entry = { ...result2.undo, used: false };
+      state.undoStack.push(entry);
+      const b = el("button", "undo", "Undo");
+      b.title = result2.undo.label;
+      b.onclick = () => runUndo(entry, b);
+      entry.button = b;
+      row.append(b);
+    }
+  }
+  var thinkingEl = null;
+  var turnStarted = 0;
+  var elapsedTimer = null;
+  function setThinking(on, text = "Thinking") {
+    thinkingEl?.remove();
+    thinkingEl = null;
+    if (!on) return;
+    thinkingEl = el("div", "working");
+    const dots = el("span", "dots");
+    dots.append(el("span"), el("span"), el("span"));
+    const elapsed = el("span", "elapsed");
+    thinkingEl.append(dots, el("span", "what", text), elapsed);
+    chat.append(thinkingEl);
+    const tick = () => {
+      const sec = Math.round((Date.now() - turnStarted) / 1e3);
+      elapsed.textContent = turnStarted && sec >= 3 ? `${sec}s` : "";
+    };
+    tick();
+    scrollDown();
+    clearInterval(elapsedTimer);
+    elapsedTimer = setInterval(() => thinkingEl ? tick() : clearInterval(elapsedTimer), 1e3);
+  }
+  function codeDetails(code) {
+    const d = el("details", "code");
+    d.append(el("summary", "", "View code"));
+    const pre = el("pre");
+    pre.append(el("code", "", code));
+    d.append(pre);
+    return d;
+  }
+  function confirmCard(call2) {
+    if (state.alwaysAllow) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const card2 = el("div", "confirm");
+      card2.append(el("div", "what", `Allow: ${describeToolCall(call2)}?`));
+      if (call2.name === "run_script" && call2.input?.code) {
+        card2.append(el("p", "hint", "Runs a script in this spreadsheet. You can roll back any change with File > Version history."));
+        card2.append(codeDetails(call2.input.code));
+      }
+      const row = el("div", "row");
+      const done = (v, label) => {
+        card2.replaceChildren(el("div", "muted", `${label}: ${describeToolCall(call2)}`));
+        resolve(v);
+      };
+      const allow = el("button", "btn primary", "Allow");
+      allow.onclick = () => done(true, "Allowed");
+      const always = el("button", "btn", "Allow all in this chat");
+      always.onclick = () => {
+        state.alwaysAllow = true;
+        done(true, "Allowed");
+      };
+      const deny = el("button", "btn", "Deny");
+      deny.onclick = () => done(false, "Denied");
+      row.append(allow, always, deny);
+      card2.append(row);
+      chat.append(card2);
+      scrollDown();
+      allow.focus();
+      state.abort?.signal.addEventListener("abort", () => done(false, "Stopped"), { once: true });
+    });
+  }
+  function renderHistory(history) {
+    chat.querySelectorAll(":scope > :not(#empty)").forEach((n) => n.remove());
+    $("empty").classList.toggle("hidden", history.length > 0);
+    stepsBox = null;
+    for (const m of history) {
+      if (m.role === "user") {
+        if (m.content.startsWith("[Summary")) addDivider("Earlier messages were compacted");
+        else addUser(m.content);
+        stepsBox = null;
+      } else if (m.role === "assistant") {
+        if (m.text && !m.text.startsWith("Got it. I have the context")) {
+          addAssistant(m.text);
+          stepsBox = null;
+        }
+        for (const c of m.toolCalls || []) stepRow(c, "done");
+      }
+    }
+  }
+  function updateStatus() {
+    const c = providerCfg();
+    $("model-label").textContent = isConfigured() ? c.model : "Set up a provider";
+    const cu = contextUsage({ lastInputTokens: state.convo.lastInputTokens, history: state.convo.history, contextWindow: c.contextWindow });
+    const pct2 = Math.min(1, cu.ratio);
+    const ring = $("ctx-ring");
+    ring.setAttribute("stroke-dasharray", `${(pct2 * 44).toFixed(1)} 44`);
+    ring.classList.toggle("warn", pct2 >= 0.6 && pct2 < 0.8);
+    ring.classList.toggle("high", pct2 >= 0.8);
+    $("ctx-btn").title = `Context: ${fmt(cu.used)} / ${fmt(cu.window)} tokens (${Math.round(pct2 * 100)}%). Click to compact.`;
+    const u = summarizeUsage(state.usage, c.providerId, /* @__PURE__ */ new Date(), c.limits);
+    const status = $("status");
+    status.replaceChildren();
+    const parts = [`Today: ${u.today.requests} req \xB7 ${fmt(u.today.totalTokens)} tokens`];
+    if (u.remainingRequests != null) parts.push(`${u.remainingRequests} req left today`);
+    if (u.rateLimits?.requestsRemaining != null) parts.push(`rate limit: ${u.rateLimits.requestsRemaining}/${u.rateLimits.requestsLimit ?? "?"} req`);
+    status.append(el("span", "", parts.join(" \xB7 ")));
+    if ((u.percentRequests ?? 0) >= 80 || (u.percentTokens ?? 0) >= 80) status.append(el("span", "warn", "nearing daily limit"));
+  }
+  var fmt = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n ?? 0);
+  async function trackUsage(usage, rateLimits, providerId, model) {
+    const c = providerCfg();
+    state.usage = recordUsage(state.usage, { providerId: providerId || c.providerId, model: model || c.model, inputTokens: usage?.inputTokens || 0, outputTokens: usage?.outputTokens || 0, rateLimits, at: /* @__PURE__ */ new Date() });
+    await store.saveUsage(state.usage);
+    updateStatus();
+  }
+  async function saveConvo() {
+    if (!state.convo.history.length) return;
+    state.convo.updatedAt = Date.now();
+    const list = await store.getConversations();
+    const { id, history, lastInputTokens, spreadsheetTitle, updatedAt } = state.convo;
+    await store.saveConversations(upsertConversation(list, { id, history, lastInputTokens, spreadsheetTitle, updatedAt, title: conversationTitle(history) }));
+  }
+  function startNewChat() {
+    if (state.running) return;
+    state.convo = newConvo();
+    state.alwaysAllow = false;
+    state.undoStack = [];
+    state.workbookSig = null;
+    renderHistory([]);
+    updateStatus();
+    $("input").focus();
+  }
+  async function compact({ auto = false } = {}) {
+    if (!state.convo.history.length) return addNotice("Nothing to compact yet.");
+    const note = addNotice(auto ? "Context is getting full. Compacting the conversation\u2026" : "Compacting the conversation\u2026");
+    try {
+      const llm = makeLlm();
+      const req = buildCompactionRequest(state.convo.history);
+      const res = await llm.complete({ system: req.system, history: req.history, tools: [] });
+      await trackUsage(res.usage, res.rateLimits, res.providerId, res.model);
+      state.convo.history = applyCompaction(res.text || "(empty summary)");
+      state.convo.lastInputTokens = null;
+      note.remove();
+      addDivider("Conversation compacted");
+      await saveConvo();
+      updateStatus();
+    } catch (e) {
+      note.textContent = `Compaction failed: ${e.message}`;
+      note.classList.add("error");
+    }
+  }
+  async function runSelfTest() {
+    if (!platform.selfTest) return addNotice("The /check test is available in the Google Sheets edition.");
+    hideEmpty();
+    setRunning(true);
+    turnStarted = Date.now();
+    setThinking(true, "Testing changes in a temporary sheet");
+    try {
+      const results = await platform.selfTest();
+      const failed = results.filter((r) => !r.ok);
+      const cell = (t) => String(t).replace(/\|/g, "/").replace(/\n/g, " ");
+      const rows = results.map((r) => `| ${cell(r.check)} | ${r.ok ? "Works" : `Failed: ${cell(r.error || "")}`} |`);
+      addAssistant(
+        [
+          failed.length ? `**${failed.length} of ${results.length} checks failed** in this spreadsheet.` : `**All ${results.length} checks passed.** The panel can make every kind of change here.`,
+          "",
+          "| Check | Result |",
+          "|---|---|",
+          ...rows,
+          "",
+          "The temporary sheet was removed."
+        ].join("\n")
+      );
+    } catch (e) {
+      addNotice(`The check could not run: ${e.message}`, "error");
+    } finally {
+      turnStarted = 0;
+      setThinking(false);
+      setRunning(false);
+    }
+  }
+  async function runUndo(entry, button) {
+    if (!entry || entry.used) return;
+    entry.used = true;
+    if (button) button.disabled = true;
+    try {
+      await entry.run();
+      if (button) button.textContent = "Undone";
+      addNotice(`Undone: ${entry.label}`);
+    } catch (e) {
+      entry.used = false;
+      if (button) button.disabled = false;
+      addNotice(`Undo failed: ${e.message}`, "error");
+    }
+  }
+  async function runPrompt(text) {
+    state.lastPrompt = text;
+    if (!isConfigured()) {
+      addNotice("Add your API key in Settings to get started.");
+      openView("settings");
+      return;
+    }
+    addUser(text);
+    setRunning(true);
+    turnStarted = Date.now();
+    setThinking(true, "Reading the spreadsheet");
+    let ctx;
+    try {
+      ctx = await platform.getSheetContext();
+    } catch (e) {
+      ctx = { spreadsheetId: null };
+      addNotice(`Couldn't read the spreadsheet: ${e.message}`, "error");
+    }
+    if (!ctx.spreadsheetId) addNotice("No Google Sheet is open in this tab, so I can only chat. Open a spreadsheet to make changes.");
+    if (ctx.spreadsheetTitle) state.convo.spreadsheetTitle = ctx.spreadsheetTitle;
+    const c = providerCfg();
+    if (state.settings.autoCompact && state.convo.history.length) {
+      const cu = contextUsage({ lastInputTokens: state.convo.lastInputTokens, history: state.convo.history, contextWindow: c.contextWindow });
+      if (shouldAutoCompact(cu.ratio)) await compact({ auto: true });
+    }
+    let workbook;
+    if (ctx.workbook) {
+      const sig = workbookSignature(ctx.workbook);
+      if (sig !== state.workbookSig) {
+        workbook = formatWorkbook({ ...ctx.workbook, activeSheet: ctx.activeSheet, selection: ctx.selection });
+        state.workbookSig = sig;
+      }
+    }
+    const userText = withContext(text, ctx.spreadsheetId ? { ...ctx, workbook } : null);
+    setThinking(true);
+    stepsBox = null;
+    const steps = /* @__PURE__ */ new Map();
+    let sheetsOffShown = false;
+    const executor = createToolExecutor({ sheets: platform.sheets, getContext: async () => ctx, navigate: platform.navigate, runScript: platform.runScript });
+    try {
+      const res = await runAgentTurn({
+        llm: makeLlm(),
+        executor,
+        history: state.convo.history,
+        userText,
+        system: buildSystemPrompt({ canRunScript: !!platform.runScript }),
+        tools: c.provider.supportsTools ? toolDefsFor({ canNavigate: !!platform.navigate, canRunScript: !!platform.runScript }) : [],
+        isMutating,
+        permissionMode: (
+          /** @type {'ask'|'auto'} */
+          $("mode").value
+        ),
+        confirm: async (call2) => {
+          setThinking(false);
+          const ok = await confirmCard(call2);
+          return ok;
+        },
+        signal: state.abort.signal,
+        onEvent: (e) => {
+          if (e.type === "usage") trackUsage(e.usage, e.rateLimits, e.providerId, e.model);
+          else if (e.type === "assistant") {
+            setThinking(false);
+            if (e.text) {
+              addAssistant(e.text);
+              stepsBox = null;
+            }
+          } else if (e.type === "tool_start") {
+            steps.set(e.call.id, stepRow(e.call));
+            setThinking(true, `${describeToolCall(e.call)}`);
+          } else if (e.type === "tool_end") {
+            finishStep(steps.get(e.call.id), e.result, e.call);
+            if (e.result.isError && !sheetsOffShown && e.result.content.includes("Google Sheets API is turned off")) {
+              sheetsOffShown = true;
+              addNotice(JSON.parse(e.result.content).error, "error");
+            }
+            setThinking(true);
+          } else if (e.type === "done") setThinking(false);
+        }
+      });
+      state.convo.history = res.history;
+      state.convo.lastInputTokens = res.usage.lastInputTokens;
+      if (res.stoppedReason === "aborted") addNotice("Stopped.");
+      if (res.stoppedReason === "max_steps") addNotice('Paused after many steps. Say "continue" to keep going.');
+      if (res.stoppedReason === "too_many_errors") addNotice("Stopped after several failed attempts. Try rephrasing, or pick a different model from the menu at the top.");
+      const last = res.history.at(-1);
+      if (state.settings.readAloud && last?.role === "assistant" && last.text) speak(last.text);
+    } catch (e) {
+      setThinking(false);
+      handleError(e);
+    } finally {
+      turnStarted = 0;
+      setThinking(false);
+      setRunning(false);
+      await saveConvo();
+      updateStatus();
+    }
+  }
+  async function offerWorkingModel() {
+    const c = providerCfg();
+    const n = addNotice(`"${c.model}" isn't available for your ${c.provider.name} key. Looking for one that is\u2026`, "error");
+    let pick = null;
+    try {
+      pick = pickDefaultModel(c.providerId, await liveModels(c.providerId, { refresh: true }));
+    } catch {
+    }
+    n.textContent = `"${c.model}" isn't available for your ${c.provider.name} key.`;
+    const row = el("div", "row");
+    row.style.marginTop = "6px";
+    if (pick) {
+      const use = el("button", "btn primary", `Use ${pick} and retry`);
+      use.onclick = async () => {
+        const s = state.settings;
+        s.providers[s.providerId] = { ...s.providers[s.providerId] || {}, model: pick };
+        await store.saveSettings(s);
+        updateStatus();
+        row.remove();
+        if (state.lastPrompt) runPrompt(state.lastPrompt);
+      };
+      row.append(use);
+    }
+    const other = el("button", "btn", "Choose another");
+    other.onclick = () => openView("settings");
+    row.append(other);
+    n.append(row);
+  }
+  function handleError(e) {
+    if (e?.name === "AbortError") return addNotice("Stopped.");
+    if (e instanceof LlmApiError && e.modelUnavailable) return offerWorkingModel();
+    if (e instanceof LlmApiError) {
+      if (e.quotaExhausted) {
+        state.usage = recordQuotaError(state.usage, providerCfg().providerId, e.message, /* @__PURE__ */ new Date());
+        store.saveUsage(state.usage);
+        const n = addNotice(`${e.message} Switch to another model or provider in Settings, or wait and retry.`, "error");
+        const b = el("button", "btn", "Open settings");
+        b.style.marginLeft = "6px";
+        b.onclick = () => openView("settings");
+        n.append(b);
+        return;
+      }
+      return addNotice(e.message, "error");
+    }
+    addNotice(e?.message || String(e), "error");
+  }
+  function setRunning(on) {
+    state.running = on;
+    document.body.classList.toggle("running", on);
+    state.abort = on ? new AbortController() : null;
+    $("send-btn").title = on ? "Stop (Esc)" : "Send (Enter)";
+    $("send-btn").setAttribute("aria-label", on ? "Stop" : "Send");
+  }
+  async function handleSubmit() {
+    if (state.running) {
+      state.abort?.abort();
+      return;
+    }
+    const input2 = $("input");
+    const text = input2.value.trim();
+    if (!text) return;
+    input2.value = "";
+    autosize();
+    hideSuggest();
+    const cmd = parseCommand(text, parseShortcuts(state.settings.shortcuts));
+    if (cmd.type === "prompt") return runPrompt(cmd.text);
+    if (cmd.type === "unknown") return addNotice(`Unknown command /${cmd.name}. Type /help for the list.`);
+    switch (cmd.name) {
+      case "compact":
+        return compact();
+      case "clear":
+        return startNewChat();
+      case "undo": {
+        const entry = [...state.undoStack].reverse().find((u) => !u.used);
+        return entry ? runUndo(entry, entry.button) : addNotice("Nothing to undo in this chat.");
+      }
+      case "usage":
+        return openView("usage");
+      case "check":
+        return runSelfTest();
+      case "settings":
+        return openView("settings");
+      case "model": {
+        if (!cmd.arg) return addNotice(`Current model: ${providerCfg().model}`);
+        const s = state.settings;
+        s.providers[s.providerId] = { ...s.providers[s.providerId] || {}, model: cmd.arg };
+        await store.saveSettings(s);
+        updateStatus();
+        return addNotice(`Model set to ${cmd.arg}.`);
+      }
+      case "help": {
+        const sc = parseShortcuts(state.settings.shortcuts);
+        const lines = [
+          "**Commands**",
+          ...BUILTIN_COMMANDS.map((c) => `- \`/${c.name}\` ${c.description}`),
+          "",
+          "**Shortcuts**",
+          ...Object.entries(sc).map(([n, p]) => `- \`/${n}\` ${p}`),
+          "",
+          "Keys: Enter to send, Shift+Enter for a new line, Esc to stop, Ctrl+Shift+Space for voice."
+        ];
+        return addAssistant(lines.join("\n"));
+      }
+    }
+  }
+  var input = $("input");
+  function autosize() {
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 180)}px`;
+  }
+  var suggestIndex = 0;
+  function hideSuggest() {
+    $("suggest").hidden = true;
+  }
+  function showSuggest() {
+    const list = suggestCommands(input.value, parseShortcuts(state.settings.shortcuts));
+    const ul = $("suggest");
+    if (!list.length) return hideSuggest();
+    suggestIndex = Math.min(suggestIndex, list.length - 1);
+    ul.replaceChildren(
+      ...list.map((c, i) => {
+        const li = el("li");
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", String(i === suggestIndex));
+        li.append(el("b", "", `/${c.name}`), el("span", "", c.description));
+        li.onmousedown = (ev) => {
+          ev.preventDefault();
+          pickSuggest(c.name);
+        };
+        return li;
+      })
+    );
+    ul.hidden = false;
+  }
+  function pickSuggest(name) {
+    input.value = `/${name} `;
+    hideSuggest();
+    input.focus();
+  }
+  input.addEventListener("input", () => {
+    autosize();
+    suggestIndex = 0;
+    showSuggest();
+  });
+  input.addEventListener("keydown", (e) => {
+    const ul = $("suggest");
+    if (!ul.hidden) {
+      const items = ul.querySelectorAll("li");
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        suggestIndex = (suggestIndex + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        showSuggest();
+        return;
+      }
+      if (e.key === "Tab" || e.key === "Enter" && !e.shiftKey && /^\/\S*$/.test(input.value)) {
+        e.preventDefault();
+        const name = items[suggestIndex]?.querySelector("b")?.textContent.slice(1);
+        if (name && e.key === "Tab") return pickSuggest(name);
+        if (name && `/${name}` !== input.value.trim()) return pickSuggest(name);
+      }
+      if (e.key === "Escape") return hideSuggest();
+    }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      handleSubmit();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.running) state.abort?.abort();
+    if (e.key === " " && e.ctrlKey && e.shiftKey) {
+      e.preventDefault();
+      toggleMic();
+    }
+  });
+  $("send-btn").onclick = handleSubmit;
+  $("chips").addEventListener("click", (e) => {
+    const chip = (
+      /** @type {HTMLElement} */
+      e.target.closest(".chip")
+    );
+    if (chip) runPrompt(chip.getAttribute("data-prompt"));
+  });
+  $("mode").addEventListener("change", async () => {
+    state.settings.permissionMode = $("mode").value;
+    await store.saveSettings(state.settings);
+  });
+  $("ctx-btn").onclick = () => compact();
+  $("new-btn").onclick = startNewChat;
+  var SR = (
+    /** @type {any} */
+    window.SpeechRecognition || /** @type {any} */
+    window.webkitSpeechRecognition
+  );
+  var recognition = null;
+  function openMicPermission() {
+    platform.requestMicPermission({
+      lang: state.settings.voiceLang || "en-US",
+      onText: (text) => {
+        input.value = `${input.value ? `${input.value.trim()} ` : ""}${text}`.trim();
+        autosize();
+        if (state.settings.voiceAutoSend && !state.running) handleSubmit();
+        else input.focus();
+      },
+      onError: (msg) => addNotice(msg, "error")
+    });
+  }
+  function toggleMic() {
+    if (!SR || platform.externalVoice) return openMicPermission();
+    if (recognition) {
+      recognition.stop();
+      return;
+    }
+    const base = input.value ? `${input.value.trim()} ` : "";
+    recognition = new SR();
+    recognition.lang = state.settings.voiceLang || "en-US";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    let finalText = "";
+    recognition.onresult = (ev) => {
+      let interim = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const r = ev.results[i];
+        if (r.isFinal) finalText += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      input.value = base + finalText + interim;
+      autosize();
+    };
+    recognition.onerror = (ev) => {
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+        addNotice("Microphone access is needed for voice. A window will open to allow it.");
+        openMicPermission();
+      } else if (ev.error !== "no-speech" && ev.error !== "aborted") addNotice(`Voice error: ${ev.error}`, "error");
+    };
+    recognition.onend = () => {
+      recognition = null;
+      $("mic-btn").setAttribute("aria-pressed", "false");
+      if (finalText.trim() && state.settings.voiceAutoSend && !state.running) handleSubmit();
+    };
+    window.speechSynthesis?.cancel();
+    recognition.start();
+    $("mic-btn").setAttribute("aria-pressed", "true");
+  }
+  $("mic-btn").onclick = toggleMic;
+  function speak(text) {
+    if (!window.speechSynthesis) return;
+    const plain = text.replace(/```[\s\S]*?```/g, "").replace(/[*_`#|>-]/g, " ").slice(0, 1200);
+    const u = new SpeechSynthesisUtterance(plain);
+    u.lang = state.settings.voiceLang || "en-US";
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+  function openView(name) {
+    for (const v of ["settings", "history", "usage"]) $(`view-${v}`).hidden = v !== name;
+    if (name === "settings") fillSettings();
+    if (name === "history") fillHistory();
+    if (name === "usage") fillUsage();
+  }
+  document.querySelectorAll("[data-close]").forEach(
+    (b) => b.addEventListener("click", () => {
+      b.closest(".view").hidden = true;
+      input.focus();
+    })
+  );
+  $("settings-btn").onclick = () => openView("settings");
+  $("model-btn").onclick = (e) => {
+    e.stopPropagation();
+    toggleModelMenu();
+  };
+  $("history-btn").onclick = () => openView("history");
+  $("usage-btn").onclick = () => openView("usage");
+  var sel = $("s-provider");
+  sel.replaceChildren(...Object.values(PROVIDERS).map((p) => new Option(p.name, p.id)));
+  var draft = null;
+  function fillSettings() {
+    draft = structuredClone(state.settings);
+    sel.value = draft.providerId;
+    fillProviderFields();
+    $("s-autocompact").checked = !!draft.autoCompact;
+    $("s-autoswitch").checked = draft.autoSwitch !== false;
+    $("s-lang").value = draft.voiceLang;
+    $("s-autosend").checked = !!draft.voiceAutoSend;
+    $("s-readaloud").checked = !!draft.readAloud;
+    $("s-shortcuts").value = draft.shortcuts;
+    $("s-msg").textContent = "";
+    if (platform.keyStorageNote) $("s-key-note").textContent = platform.keyStorageNote;
+  }
+  function fillProviderFields() {
+    const p = getProvider(sel.value);
+    const c = draft.providers[p.id] || {};
+    $("s-key").value = c.apiKey || "";
+    $("s-key").placeholder = p.requiresKey === false ? "Optional" : "Paste your API key";
+    setModelOptions(state.modelCache[p.id] || p.suggestedModels, c.model || p.defaultModel);
+    $("s-models-status").textContent = "";
+    if (c.apiKey || p.requiresKey === false) refreshModelList({ quiet: true });
+    $("s-base").value = c.baseUrl || "";
+    $("s-base-wrap").classList.toggle("hidden", p.id !== "custom");
+    $("s-rpd").value = c.requestsPerDay || "";
+    $("s-tpd").value = c.tokensPerDay || "";
+    $("s-ctx").value = c.contextWindow || p.contextWindow;
+    $("s-note").textContent = p.note || "";
+    const link = (
+      /** @type {HTMLAnchorElement} */
+      $("s-key-link")
+    );
+    link.classList.toggle("hidden", !p.keyUrl);
+    if (p.keyUrl) link.href = p.keyUrl;
+  }
+  function readProviderFields() {
+    const id = sel.value;
+    draft.providers[id] = {
+      ...draft.providers[id] || {},
+      apiKey: $("s-key").value.trim(),
+      model: $("s-model").value.trim(),
+      baseUrl: $("s-base").value.trim(),
+      requestsPerDay: Number($("s-rpd").value) || void 0,
+      tokensPerDay: Number($("s-tpd").value) || void 0,
+      contextWindow: Number($("s-ctx").value) || void 0
+    };
+  }
+  var OTHER = "__other__";
+  function setModelOptions(models, current) {
+    const select = $("s-model-select");
+    const list = current && !models.includes(current) ? [current, ...models] : models;
+    select.replaceChildren(...list.map((m) => new Option(m, m)), new Option("Other (type a name)\u2026", OTHER));
+    select.value = current && list.includes(current) ? current : list[0] || OTHER;
+    $("s-model").value = select.value === OTHER ? current || "" : select.value;
+    $("s-model").hidden = select.value !== OTHER;
+  }
+  $("s-model-select").addEventListener("change", () => {
+    const v = $("s-model-select").value;
+    $("s-model").hidden = v !== OTHER;
+    if (v === OTHER) {
+      $("s-model").value = "";
+      $("s-model").focus();
+    } else $("s-model").value = v;
+  });
+  var modelFetchSeq = 0;
+  async function refreshModelList({ quiet = false } = {}) {
+    const seq = ++modelFetchSeq;
+    const status = $("s-models-status");
+    status.textContent = "Loading models from the provider\u2026";
+    status.className = "hint";
+    try {
+      if (!await ensureHostPermission()) throw new Error("Permission to reach that URL was denied.");
+      const ids = await Promise.race([draftLlm().listModels(), new Promise((_, reject) => setTimeout(() => reject(new Error("The provider took too long to list models.")), 15e3))]);
+      if (seq !== modelFetchSeq) return null;
+      const ranked = rankModels(sel.value, ids);
+      state.modelCache[sel.value] = ranked;
+      const current = $("s-model").value.trim();
+      const pick = pickDefaultModel(sel.value, ids, current);
+      setModelOptions(ranked, pick || current);
+      status.textContent = ranked.length ? `${ranked.length} models available on your key.` : "The provider returned no chat models for this key.";
+      return pick && pick !== current ? { changed: true, from: current, to: pick, count: ranked.length } : { changed: false, count: ranked.length };
+    } catch (e) {
+      if (seq !== modelFetchSeq) return null;
+      status.textContent = quiet ? "Add a valid key, then click Refresh to load models." : e.message;
+      status.className = quiet ? "hint" : "hint err-text";
+      return null;
+    }
+  }
+  var keyTimer = null;
+  $("s-key").addEventListener("input", () => {
+    clearTimeout(keyTimer);
+    keyTimer = setTimeout(() => $("s-key").value.trim() && refreshModelList({ quiet: true }), 700);
+  });
+  sel.addEventListener("focus", () => readProviderFields());
+  sel.addEventListener("change", () => {
+    draft.providerId = sel.value;
+    fillProviderFields();
+  });
+  $("s-key-toggle").onclick = () => {
+    const k = (
+      /** @type {HTMLInputElement} */
+      $("s-key")
+    );
+    k.type = k.type === "password" ? "text" : "password";
+    $("s-key-toggle").textContent = k.type === "password" ? "Show" : "Hide";
+  };
+  $("s-mic-perm").onclick = openMicPermission;
+  function draftLlm() {
+    readProviderFields();
+    const c = draft.providers[sel.value];
+    return createLlmClient({ providerId: sel.value, apiKey: c.apiKey, model: c.model || getProvider(sel.value).defaultModel, baseUrl: c.baseUrl, fetch: platform.llmFetch });
+  }
+  async function ensureHostPermission() {
+    const base = $("s-base").value.trim();
+    if (sel.value !== "custom" || !base) return true;
+    return platform.ensureHostPermission(base);
+  }
+  function setMsg(text, ok) {
+    const m = $("s-msg");
+    m.textContent = text;
+    m.className = `hint ${ok ? "ok-text" : "err-text"}`;
+  }
+  var checkModelAgainstKey = () => refreshModelList();
+  $("s-load-models").onclick = () => refreshModelList();
+  $("s-test").onclick = async () => {
+    setMsg("Testing\u2026", true);
+    try {
+      if (!await ensureHostPermission()) return setMsg("Permission to reach that URL was denied.", false);
+      const res = await draftLlm().complete({ system: "Reply with the single word: ok", history: [{ role: "user", content: "ping" }], tools: [], maxTokens: 200 });
+      setMsg(`Connected. Model replied: "${(res.text || "").slice(0, 40)}"`, true);
+    } catch (e) {
+      setMsg(e.message, false);
+    }
+  };
+  $("s-save").onclick = async () => {
+    if (!await ensureHostPermission().catch(() => false)) return setMsg("Permission to reach that URL was denied.", false);
+    setMsg("Checking your key\u2026", true);
+    const check = await checkModelAgainstKey();
+    readProviderFields();
+    draft.providerId = sel.value;
+    draft.autoCompact = $("s-autocompact").checked;
+    draft.autoSwitch = $("s-autoswitch").checked;
+    draft.voiceLang = $("s-lang").value;
+    draft.voiceAutoSend = $("s-autosend").checked;
+    draft.readAloud = $("s-readaloud").checked;
+    draft.shortcuts = $("s-shortcuts").value;
+    state.settings = draft;
+    await store.saveSettings(state.settings);
+    updateStatus();
+    if (check?.changed) {
+      setMsg(`Saved. "${check.from}" isn't available for your key, so I selected ${check.to}.`, true);
+      setTimeout(() => $("view-settings").hidden = true, 2500);
+    } else {
+      setMsg("Saved.", true);
+      setTimeout(() => $("view-settings").hidden = true, 500);
+    }
+  };
+  async function fillHistory() {
+    const list = await store.getConversations();
+    const ul = $("history-list");
+    if (!list.length) {
+      ul.replaceChildren(el("li", "muted", "No saved chats yet."));
+      return;
+    }
+    ul.replaceChildren(
+      ...list.map((c) => {
+        const li = el("li");
+        const open = el("button", "open");
+        open.append(el("span", "t", c.title), el("span", "m", [c.spreadsheetTitle, new Date(c.updatedAt).toLocaleString()].filter(Boolean).join(" \xB7 ")));
+        open.onclick = () => {
+          state.convo = { id: c.id, history: c.history, lastInputTokens: c.lastInputTokens, spreadsheetTitle: c.spreadsheetTitle, updatedAt: c.updatedAt };
+          state.undoStack = [];
+          state.alwaysAllow = false;
+          renderHistory(c.history);
+          updateStatus();
+          $("view-history").hidden = true;
+        };
+        const del = el("button", "icon-btn", "\u2715");
+        del.title = "Delete chat";
+        del.setAttribute("aria-label", `Delete ${c.title}`);
+        del.onclick = async () => {
+          await store.saveConversations(list.filter((x) => x.id !== c.id));
+          fillHistory();
+        };
+        li.append(open, del);
+        return li;
+      })
+    );
+  }
+  function stat(label, value) {
+    const d = el("div", "stat");
+    d.append(el("span", "", label), el("b", "", value));
+    return d;
+  }
+  function meter(percent) {
+    const m = el("div", `meter ${percent >= 80 ? "high" : ""}`);
+    const bar = el("div");
+    bar.style.width = `${percent}%`;
+    m.append(bar);
+    return m;
+  }
+  function card(title, ...children) {
+    const c = el("div", "card");
+    c.append(el("h3", "", title), ...children);
+    return c;
+  }
+  async function fillUsage() {
+    const c = providerCfg();
+    const u = summarizeUsage(state.usage, c.providerId, /* @__PURE__ */ new Date(), c.limits);
+    const body = $("usage-body");
+    const today = card(
+      `Today \xB7 ${c.provider.name}`,
+      stat("Requests", String(u.today.requests)),
+      ...u.percentRequests != null ? [meter(u.percentRequests), stat("Requests left (your limit)", String(u.remainingRequests))] : [],
+      stat("Input tokens", fmt(u.today.inputTokens)),
+      stat("Output tokens", fmt(u.today.outputTokens)),
+      ...u.percentTokens != null ? [meter(u.percentTokens), stat("Tokens left (your limit)", fmt(u.remainingTokens))] : []
+    );
+    if (u.percentRequests == null && u.percentTokens == null) {
+      today.append(el("p", "hint", "Set your plan\u2019s daily limits in Settings \u203A Usage limits to see what\u2019s left."));
+    }
+    const cards = [today];
+    if (u.rateLimits) {
+      const r = u.rateLimits;
+      cards.push(
+        card(
+          "Provider rate limit (latest)",
+          ...r.requestsRemaining != null ? [stat("Requests remaining", `${r.requestsRemaining} / ${r.requestsLimit ?? "?"}`)] : [],
+          ...r.tokensRemaining != null ? [stat("Tokens remaining", `${fmt(r.tokensRemaining)} / ${fmt(r.tokensLimit)}`)] : [],
+          ...r.reset ? [stat("Resets", String(r.reset))] : [],
+          el("p", "hint", `Reported by the provider at ${new Date(r.at).toLocaleTimeString()}.`)
+        )
+      );
+    }
+    const account = card("Account", el("p", "hint", "Loading\u2026"));
+    if (c.providerId === "openrouter") cards.push(account);
+    const cu = contextUsage({ lastInputTokens: state.convo.lastInputTokens, history: state.convo.history, contextWindow: c.contextWindow });
+    const compactBtn = el("button", "btn", "Compact now");
+    compactBtn.onclick = () => {
+      $("view-usage").hidden = true;
+      compact();
+    };
+    cards.push(card("This chat", stat("Context used", `${fmt(cu.used)} / ${fmt(cu.window)}`), meter(Math.round(Math.min(1, cu.ratio) * 100)), compactBtn));
+    cards.push(card("Last 30 days", stat("Requests", String(u.last30Days.requests)), stat("Tokens", fmt(u.last30Days.totalTokens))));
+    if (u.lastQuotaError) cards.push(card("Last quota error", el("p", "hint err-text", u.lastQuotaError.message), el("p", "hint", new Date(u.lastQuotaError.at).toLocaleString())));
+    if (c.provider.usageUrl) {
+      const a = (
+        /** @type {HTMLAnchorElement} */
+        el("a", "", "Open the provider\u2019s usage dashboard")
+      );
+      a.href = c.provider.usageUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      cards.push(a);
+    }
+    body.replaceChildren(...cards);
+    if (c.providerId === "openrouter" && c.apiKey) {
+      try {
+        const a = await providerClient().getAccountUsage();
+        account.replaceChildren(
+          el("h3", "", "OpenRouter account"),
+          stat("Plan", a.isFreeTier ? "Free tier" : "Paid"),
+          stat("Credits used", a.usage != null ? `$${Number(a.usage).toFixed(4)}` : "\u2014"),
+          stat("Credit limit", a.limit != null ? `$${a.limit}` : "No limit"),
+          ...a.limitRemaining != null ? [stat("Remaining", `$${Number(a.limitRemaining).toFixed(4)}`)] : []
+        );
+      } catch (e) {
+        account.replaceChildren(el("h3", "", "OpenRouter account"), el("p", "hint err-text", e.message));
+      }
+    }
+  }
+  var menu = $("model-menu");
+  function closeModelMenu() {
+    menu.hidden = true;
+  }
+  function toggleModelMenu() {
+    if (!menu.hidden) return closeModelMenu();
+    renderModelMenu();
+    menu.hidden = false;
+  }
+  async function chooseProviderModel(providerId, model) {
+    const s = state.settings;
+    s.providerId = providerId;
+    if (model) s.providers[providerId] = { ...s.providers[providerId] || {}, model };
+    await store.saveSettings(s);
+    updateStatus();
+    renderModelMenu();
+  }
+  function menuButton(label, sub, current, onClick) {
+    const li = el("li");
+    const b = el("button");
+    b.type = "button";
+    b.setAttribute("aria-current", String(!!current));
+    b.append(el("span", "", label));
+    if (sub) b.append(el("span", "sub", sub));
+    b.onclick = onClick;
+    li.append(b);
+    return li;
+  }
+  async function renderModelMenu({ refresh = false } = {}) {
+    const s = state.settings;
+    const configured = Object.values(PROVIDERS).filter((p) => p.id === s.providerId || s.providers[p.id]?.apiKey);
+    $("mm-providers").replaceChildren(
+      ...configured.map((p) => menuButton(p.name, s.providers[p.id]?.model || p.defaultModel, p.id === s.providerId, () => chooseProviderModel(p.id))),
+      ...configured.length <= 1 ? [el("li", "empty-row", "Add keys for more providers in Settings to switch between them.")] : []
+    );
+    $("mm-autoswitch").checked = s.autoSwitch !== false;
+    const list = $("mm-models");
+    const current = providerCfg().model;
+    const providerId = s.providerId;
+    const show = (models) => list.replaceChildren(...models.slice(0, 40).map((m) => menuButton(m, "", m === current, () => chooseProviderModel(providerId, m).then(closeModelMenu))));
+    if (state.modelCache[providerId] && !refresh) return show(state.modelCache[providerId]);
+    list.replaceChildren(el("li", "empty-row", "Loading models\u2026"));
+    try {
+      const models = await liveModels(providerId, { refresh });
+      if (state.settings.providerId === providerId) show(models.length ? models : [current]);
+    } catch (e) {
+      list.replaceChildren(el("li", "empty-row", `Couldn't load models: ${e.message}`));
+    }
+  }
+  $("mm-refresh").onclick = (e) => {
+    e.stopPropagation();
+    renderModelMenu({ refresh: true });
+  };
+  $("mm-autoswitch").addEventListener("change", async () => {
+    state.settings.autoSwitch = $("mm-autoswitch").checked;
+    await store.saveSettings(state.settings);
+  });
+  $("mm-settings").onclick = () => {
+    closeModelMenu();
+    openView("settings");
+  };
+  menu.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", closeModelMenu);
+  document.addEventListener("keydown", (e) => e.key === "Escape" && closeModelMenu());
+  async function switchLayout() {
+    if (!platform.layout || state.running) return;
+    await saveConvo();
+    await store.saveActiveConvo({ id: state.convo.id, at: Date.now() });
+    if (platform.layout.mode === "window") await platform.layout.dock();
+    else await platform.layout.expand();
+  }
+  $("expand-btn").onclick = switchLayout;
+  async function restoreActiveConvo() {
+    const active = await store.getActiveConvo();
+    if (!active || Date.now() - active.at > 10 * 60 * 1e3) return;
+    const c = (await store.getConversations()).find((x) => x.id === active.id);
+    if (!c) return;
+    state.convo = { id: c.id, history: c.history, lastInputTokens: c.lastInputTokens, spreadsheetTitle: c.spreadsheetTitle, updatedAt: c.updatedAt };
+    renderHistory(c.history);
+    await store.saveActiveConvo(null);
+  }
+  async function boot() {
+    try {
+      state.settings = await store.getSettings();
+      state.usage = await store.getUsage();
+      $("mode").value = state.settings.permissionMode;
+      if (platform.layout) {
+        const win = platform.layout.mode === "window";
+        document.body.classList.toggle("mode-window", win);
+        const b = $("expand-btn");
+        b.hidden = false;
+        b.title = win ? "Dock to the side of the sheet" : "Open in a larger window";
+        b.setAttribute("aria-label", b.title);
+        await restoreActiveConvo();
+      }
+      updateStatus();
+      if (!isConfigured()) openView("settings");
+      else input.focus();
+    } finally {
+      setTimeout(() => document.body.classList.remove("booting"), 450);
+    }
+  }
+  function startApp(p) {
+    platform = p;
+    store = createStore(p.storageArea);
+    p.onStorageChanged?.((changes) => {
+      if (changes.usage?.newValue) {
+        state.usage = changes.usage.newValue;
+        updateStatus();
+      }
+    });
+    return boot();
+  }
+
+  // extension/lib/sheetsClient.js
+  var BASE2 = "https://sheets.googleapis.com/v4/spreadsheets";
+  var SheetsApiError = class extends Error {
+    constructor(status, message) {
+      super(message);
+      this.name = "SheetsApiError";
+      this.status = status;
+      this.apiDisabled = false;
+    }
+  };
+  function createSheetsClient({ getToken, fetch: fetchImpl = globalThis.fetch.bind(globalThis), apiDisabledHelp = "" }) {
+    async function request(path, { method = "GET", body } = {}, retried = false) {
+      const token = await getToken(retried ? { refresh: true } : {});
+      const res = await fetchImpl(path.startsWith("https://") ? path : `${BASE2}${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, ...body ? { "content-type": "application/json" } : {} },
+        body: body ? JSON.stringify(body) : void 0
+      });
+      if (res.status === 401 && !retried) return request(path, { method, body }, true);
+      const text = await res.text();
+      let json = {};
+      try {
+        json = text ? JSON.parse(text) : {};
+      } catch {
+      }
+      if (!res.ok) {
+        const msg = json.error?.message || `Sheets API error ${res.status}`;
+        if (res.status === 403 && /has not been used|is disabled|SERVICE_DISABLED|accessNotConfigured/i.test(msg)) {
+          const err = new SheetsApiError(403, `The Google Sheets API is turned off for this project. ${apiDisabledHelp}`.trim());
+          err.apiDisabled = true;
+          throw err;
+        }
+        throw new SheetsApiError(res.status, msg);
+      }
+      return json;
+    }
+    const enc = encodeURIComponent;
+    return {
+      getMeta: (id) => request(`/${id}?fields=${enc("properties.title,sheets.properties,namedRanges(name,range)")}`),
+      async getValues(id, range, render = "FORMATTED_VALUE") {
+        const j = await request(`/${id}/values/${enc(range)}?valueRenderOption=${render}&majorDimension=ROWS`);
+        return j.values || [];
+      },
+      updateValues: (id, range, values) => request(`/${id}/values/${enc(range)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: { range, majorDimension: "ROWS", values } }),
+      appendValues: (id, range, values) => request(`/${id}/values/${enc(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, {
+        method: "POST",
+        body: { majorDimension: "ROWS", values }
+      }),
+      clearValues: (id, range) => request(`/${id}/values/${enc(range)}:clear`, { method: "POST", body: {} }),
+      batchUpdate: (id, requests) => request(`/${id}:batchUpdate`, { method: "POST", body: { requests } }),
+      /** Spreadsheet files in the user's Drive whose name contains `query`. */
+      async searchSpreadsheets(query) {
+        const q = `mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and name contains '${String(query).replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+        const params = new URLSearchParams({ q, fields: "files(id,name,modifiedTime)", orderBy: "modifiedTime desc", pageSize: "20" });
+        const j = await request(`https://www.googleapis.com/drive/v3/files?${params}`);
+        return j.files || [];
+      }
+    };
+  }
+
+  // apps-script/src/bridge.js
+  function makeCaller(scriptRun) {
+    return (fn, ...args) => new Promise((resolve, reject) => {
+      const runner = scriptRun.withSuccessHandler(resolve).withFailureHandler((e) => reject(e instanceof Error ? e : new Error(String(e?.message || e))));
+      runner[fn](...args);
+    });
+  }
+  var NULL_BODY = /* @__PURE__ */ new Set([101, 204, 205, 304]);
+  function makeProxyFetch(call2) {
+    return async (url, init = {}) => {
+      const { signal, method = "GET", headers = {}, body } = init;
+      const aborted = new Promise((_, reject) => {
+        const fail = () => reject(signal.reason instanceof Error ? signal.reason : new DOMException("The request was stopped.", "AbortError"));
+        if (signal?.aborted) fail();
+        else signal?.addEventListener("abort", fail, { once: true });
+      });
+      const r = await (signal ? Promise.race([call2("proxyFetch", String(url), { method, headers, body }), aborted]) : call2("proxyFetch", String(url), { method, headers, body }));
+      if (signal?.aborted) throw new DOMException("The request was stopped.", "AbortError");
+      return new Response(NULL_BODY.has(r.status) ? null : r.body, { status: r.status, headers: r.headers || {} });
+    };
+  }
+  function makeStorageArea(call2, preload2 = null) {
+    const cache = { ...preload2 || {} };
+    return {
+      async get(keys) {
+        const list = [keys].flat();
+        const missing = list.filter((k) => !(k in cache));
+        if (missing.length) Object.assign(cache, await call2("storageGet", missing));
+        return Object.fromEntries(list.filter((k) => k in cache).map((k) => [k, structuredClone(cache[k])]));
+      },
+      async set(obj) {
+        Object.assign(cache, structuredClone(obj));
+        return call2("storageSet", obj);
+      }
+    };
+  }
+
+  // apps-script/src/client.js
+  var call = makeCaller(google.script.run);
+  var preload = null;
+  try {
+    preload = JSON.parse(document.getElementById("boot-data")?.textContent || "");
+  } catch {
+  }
+  var mode = preload?.mode === "window" ? "window" : "sidebar";
+  if (preload) delete preload.mode;
+  var proxyFetch = makeProxyFetch(call);
+  var sheets = createSheetsClient({
+    getToken: async () => "server-side",
+    fetch: proxyFetch,
+    apiDisabledHelp: "To fix it: open Extensions \u2192 Apps Script, click + next to Services, choose Google Sheets API, click Add, then reload this sheet."
+  });
+  var DICTATION_TIP = "Tip: you can also use your computer\u2019s dictation in the message box (Mac: press Fn twice or the mic key; Windows: Win+H).";
+  function openVoiceWindow({ lang, onText, onError }) {
+    const w = window.open("", "sheets-ai-voice", "width=420,height=260");
+    if (!w) {
+      onError(`The voice window was blocked by the browser. Allow pop-ups for docs.google.com and try again. ${DICTATION_TIP}`);
+      return;
+    }
+    const d = w.document;
+    d.title = "Sheets AI \xB7 Listening";
+    d.body.innerHTML = "";
+    d.body.style.cssText = "font:15px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#faf9f5;color:#1f1e1d;";
+    const status = d.createElement("p");
+    status.style.cssText = "font-weight:600;margin:0 0 8px";
+    const text = d.createElement("p");
+    text.style.cssText = "min-height:3em;margin:0 0 16px;color:#444";
+    const stop = d.createElement("button");
+    stop.textContent = "Done";
+    stop.style.cssText = "padding:8px 16px;border-radius:10px;border:0;background:#c96442;color:#fff;font-size:15px;cursor:pointer";
+    d.body.append(status, text, stop);
+    const SR2 = (
+      /** @type {any} */
+      w.SpeechRecognition || /** @type {any} */
+      w.webkitSpeechRecognition
+    );
+    if (!SR2) {
+      status.textContent = "Speech recognition is not supported in this browser.";
+      text.textContent = DICTATION_TIP;
+      stop.textContent = "Close";
+      stop.onclick = () => w.close();
+      return;
+    }
+    const rec = new SR2();
+    rec.lang = lang;
+    rec.interimResults = true;
+    rec.continuous = false;
+    let finalText = "";
+    let failed = false;
+    status.textContent = "Starting the microphone\u2026";
+    rec.onstart = () => status.textContent = "Listening\u2026 speak your request.";
+    rec.onresult = (ev) => {
+      let interim = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript;
+        else interim += ev.results[i][0].transcript;
+      }
+      text.textContent = finalText + interim;
+    };
+    rec.onerror = (ev) => {
+      if (ev.error === "no-speech" || ev.error === "aborted") return;
+      failed = true;
+      status.textContent = ev.error === "not-allowed" ? "Microphone access was blocked." : `Voice error: ${ev.error}`;
+      text.textContent = `Allow the microphone for this window in the address bar, then try again. ${DICTATION_TIP}`;
+      stop.textContent = "Close";
+    };
+    rec.onend = () => {
+      if (failed) return;
+      if (finalText.trim()) onText(finalText.trim());
+      w.close();
+    };
+    stop.onclick = () => failed ? w.close() : rec.stop();
+    w.addEventListener("beforeunload", () => rec.abort());
+    rec.start();
+  }
+  startApp({
+    storageArea: makeStorageArea(call, preload),
+    sheets,
+    llmFetch: proxyFetch,
+    getSheetContext: () => call("getSheetContext"),
+    requestMicPermission: openVoiceWindow,
+    externalVoice: true,
+    keyStorageNote: "Stored in your Google account, visible only to you.",
+    navigate: (sheet, a1) => call("activateRange", sheet, a1),
+    runScript: (code) => call("runScript", code),
+    selfTest: () => call("runSelfTest"),
+    layout: {
+      mode,
+      // Open the other view, then close this one (google.script.host is provided by Apps Script).
+      expand: async () => {
+        await call("showWindow");
+        google.script.host.close();
+      },
+      dock: async () => {
+        await call("showSidebar");
+        google.script.host.close();
+      }
+    },
+    ensureHostPermission: (baseUrl) => call("allowHost", baseUrl)
+  });
+})();
+
+</script>
+</body>
+</html>

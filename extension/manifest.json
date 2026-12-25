@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "Sheets AI Side Panel",
+  "version": "0.1.0",
+  "description": "Bring-your-own-key AI agent for Google Sheets. Type or speak a request and it edits the sheet.",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqzHkq8LSB/qHXc9B+o03apzawXmSpoBHsDlEHa3d0K/541u5mkTlJPZWXbJ7nFimquF19q3r/Nm1sTjXU+sVCOPHjJSD8KSwHoeGZpZLGbtPZGxF1k8Ql9JqhB4r7dEazAIU1FqNh+QQQjmPBoO6uuwVxadyFUUpNRacXCiNR6xdbUwpcvAlRMkeZbtfY60Q1PBP564qhFtIk8YyG29At5uqdJWb3+RygUZf7nf3N2TvPNkzWjNhW3ivNXq3vZwwdoC4ud4d5M7S6F2YKSOZKwHzP0DiVduVRhR3mir4CDP9zeWOBG0mwScCkghshMwYCumo14Tswn2CtC6JOEXGrQIDAQAB",
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "identity",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://docs.google.com/spreadsheets/*",
+    "https://sheets.googleapis.com/*",
+    "https://api.anthropic.com/*",
+    "https://api.openai.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.x.ai/*",
+    "https://api.perplexity.ai/*",
+    "https://openrouter.ai/*",
+    "https://api.groq.com/*",
+    "https://integrate.api.nvidia.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "Open Sheets AI (Alt+Shift+A)"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+A",
+        "mac": "Alt+Shift+A"
+      },
+      "description": "Open the Sheets AI side panel"
+    }
+  },
+  "oauth2": {
+    "client_id": "736015695645-rdtp7pg9pah1ofecbbbi1u4ep9agmk69.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/spreadsheets"
+    ]
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

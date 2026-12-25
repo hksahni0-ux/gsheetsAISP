@@ -1,0 +1,33 @@
+{
+  "name": "sheets-ai-side-panel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bring-your-own-key AI side panel for Google Sheets (Chrome extension).",
+  "scripts": {
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "test:all": "npm run lint && npm run typecheck && npm test && npm run test:integration",
+    "coverage": "vitest run tests/unit tests/integration --coverage",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "gen:key": "node scripts/gen-key.mjs",
+    "build:apps-script": "node scripts/build-apps-script.mjs",
+    "push:apps-script": "npm run build:apps-script && cd apps-script/dist && npx @google/clasp push"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "@types/chrome": "^0.3.9",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

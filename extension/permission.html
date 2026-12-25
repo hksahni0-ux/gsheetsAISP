@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Allow microphone · Sheets AI</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; background: #faf9f5; color: #1f1e1d; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+  main { max-width: 440px; padding: 32px; background: #fff; border: 1px solid #e8e6dc; border-radius: 16px; text-align: center; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  button { margin-top: 16px; padding: 10px 18px; border-radius: 10px; border: 0; background: #c96442; color: #fff; font-size: 15px; cursor: pointer; }
+  #status { margin-top: 14px; min-height: 1.5em; }
+  .ok { color: #2e7d32; } .err { color: #b3261e; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Allow microphone for voice commands</h1>
+  <p>Chrome only asks for microphone access from a full tab, so this page asks once. After you allow it, voice input works in the side panel.</p>
+  <button id="allow">Allow microphone</button>
+  <p id="status" role="status"></p>
+</main>
+<script src="permission.js"></script>
+</body>
+</html>
